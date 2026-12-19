@@ -1,0 +1,1637 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>War Thunder — Редактор управления v7</title>
+<style>
+  :root {
+    --bg: #13161c; --panel: #1b2028; --panel-light: #242b35; --border: #2f3846;
+    --text: #e2e8f0; --muted: #8b98a9; --accent: #f59e0b; --accent-hover: #d97706;
+    --cat-flight: #3b82f6; --cat-weapon: #ef4444; --cat-radar: #10b981;
+    --cat-counter: #eab308; --cat-ui: #8b5cf6; --conflict: #f97316;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .title { font-weight: 700; font-size: 15px; color: var(--accent); display: flex; align-items: center; gap: 10px; }
+  .badge { background: var(--panel-light); color: var(--text); font-size: 11px; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border); }
+  .header-actions { display: flex; align-items: center; gap: 8px; }
+  button, select { background: var(--panel-light); color: var(--text); border: 1px solid var(--border); padding: 6px 12px; border-radius: 5px; font-size: 13px; cursor: pointer; transition: 0.15s; }
+  button:hover, select:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #111; font-weight: 600; border-color: var(--accent); }
+  button.primary:hover { background: var(--accent-hover); }
+  button.danger { color: #fca5a5; border-color: #7f1d1d; }
+  button.danger:hover { background: #7f1d1d; color: #fff; }
+  .toolbar { background: var(--panel); border-bottom: 1px solid var(--border); padding: 8px 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  .tabs { display: flex; align-items: center; gap: 6px; }
+  .tab { padding: 5px 12px; border-radius: 4px; font-size: 13px; cursor: pointer; background: transparent; border: 1px solid transparent; color: var(--muted); }
+  .tab.active { background: var(--accent); color: #111; font-weight: 600; }
+  .tab:not(.active):hover { color: var(--text); background: var(--panel-light); }
+  .checkbox-label { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; margin-left: 8px; user-select: none; }
+  .legend { display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--muted); }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; box-shadow: 0 0 4px rgba(0,0,0,0.6); }
+  .workspace { flex: 1; display: grid; grid-template-columns: 1fr 370px; overflow: hidden; }
+  .visual-area { padding: 18px; overflow: auto; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+  .devices-wrapper { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 16px; display: flex; gap: 20px; align-items: flex-start; }
+  .keyboard { display: flex; gap: 12px; user-select: none; }
+  .kb-block { display: flex; flex-direction: column; gap: 5px; }
+  .kb-row { display: flex; gap: 5px; height: 50px; }
+  .kb-row.fn-row { height: 40px; margin-bottom: 6px; }
+  .key { background: var(--panel-light); border: 1px solid var(--border); border-radius: 5px; width: 50px; height: 100%; padding: 4px 5px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; position: relative; transition: 0.12s; overflow: hidden; }
+  .key:hover { border-color: #cbd5e1; transform: translateY(-1px); background: #2b3340; }
+  .key.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45); }
+  .key.hovered-key { border-color: #94a3b8; }
+  .key.dimmed { opacity: 0.22; }
+  .key.cat-match { border-width: 2px; box-shadow: 0 0 10px rgba(255, 255, 255, 0.12); background: #293241; }
+  .key.combo-partner { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.4); }
+  .key.has-overlap { border: 1.5px solid var(--conflict); }
+  .key.axis-used { border-bottom: 2px solid #38bdf8; }
+  .key-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; color: var(--text); }
+  .key-sub { font-size: 10px; line-height: 1.15; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .key-badges { display: flex; gap: 3px; position: absolute; top: 4px; right: 4px; align-items: center; }
+  .mini-dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.55); box-shadow: 0 0 3px rgba(0,0,0,0.5); }
+  .axis-tag { font-size: 8px; background: #1e3a8a; color: #93c5fd; padding: 1px 3px; border-radius: 2px; margin-left: 3px; }
+  .w-125 { width: 63px; } .w-150 { width: 76px; } .w-175 { width: 89px; } .w-200 { width: 102px; }
+  .w-225 { width: 115px; } .w-275 { width: 142px; } .w-625 { width: 335px; }
+  .spacer-05 { width: 23px; } .spacer-10 { width: 50px; }
+  .mouse-box { width: 150px; height: 280px; background: var(--panel-light); border: 1px solid var(--border); border-radius: 45px 45px 55px 55px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .mouse-top { display: grid; grid-template-columns: 1fr 30px 1fr; gap: 5px; height: 98px; }
+  .m-btn { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 5px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; overflow: hidden; position: relative; transition: 0.12s; }
+  .m-btn:hover { border-color: #cbd5e1; background: #2b3340; }
+  .m-btn.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45); }
+  .m-btn.dimmed { opacity: 0.22; }
+  .m-btn.cat-match { border-width: 2px; background: #293241; }
+  .m-btn.has-overlap { border: 1.5px solid var(--conflict); }
+  .m-lmb { border-top-left-radius: 32px; } .m-rmb { border-top-right-radius: 32px; } .m-mmb { border-radius: 10px; padding: 3px; text-align: center; }
+  .mouse-sides { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .m-side { height: 44px; }
+  .details-card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; width: 100%; max-width: 1180px; }
+  .details-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .details-hint { font-size: 11px; color: var(--muted); background: var(--panel-light); padding: 2px 8px; border-radius: 4px; border: 1px solid var(--border); }
+  .bind-list { display: flex; flex-direction: column; gap: 6px; }
+  .bind-row { background: var(--panel-light); border: 1px solid var(--border); border-radius: 5px; padding: 7px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .bind-row.overlap-warn { border-left: 3px solid var(--conflict); }
+  .bind-row.axis-locked { border-left: 3px solid #38bdf8; }
+  .combo-pill { background: #0f172a; border: 1px solid #334155; padding: 2px 7px; border-radius: 4px; font-size: 11px; color: #38bdf8; font-weight: 600; margin-right: 8px; }
+  .mode-tag { font-size: 11px; padding: 2px 6px; border-radius: 3px; background: #334155; color: #cbd5e1; margin-right: 8px; }
+  .default-tag { font-size: 10px; padding: 1px 5px; border-radius: 3px; background: #1e293b; color: #94a3b8; border: 1px solid #334155; margin-left: 6px; }
+  .lock-badge { font-size: 11px; padding: 2px 7px; border-radius: 3px; background: #1e3a8a; color: #93c5fd; border: 1px solid #2563eb; }
+  .sidebar { background: var(--panel); border-left: 1px solid var(--border); padding: 14px; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  .sidebar h3 { font-size: 14px; color: var(--accent); }
+  .combo-builder { background: var(--panel-light); border: 1px solid var(--border); border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .combo-slots { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 28px; }
+  .slot-chip { background: #0f172a; border: 1px solid var(--accent); color: var(--accent); padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+  input[type="text"] { background: var(--panel-light); border: 1px solid var(--border); color: var(--text); padding: 7px 10px; border-radius: 5px; font-size: 13px; width: 100%; }
+  input[type="text"]:focus { outline: none; border-color: var(--accent); }
+  .actions-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 4px; }
+  .action-item { background: var(--panel-light); border: 1px solid var(--border); border-radius: 4px; padding: 7px 9px; font-size: 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .action-item:hover { border-color: var(--accent); }
+  .action-item.selected { border-color: var(--accent); background: #2d2618; }
+  .action-keys { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+  .modal-backdrop.open { display: flex; }
+  .modal-box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; max-width: 600px; width: 100%; padding: 20px 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); max-height: 88vh; overflow-y: auto; line-height: 1.5; }
+  .modal-box h2 { color: var(--accent); font-size: 17px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .modal-box h4 { color: var(--text); font-size: 14px; margin: 12px 0 4px; }
+  .modal-box p, .modal-box li { font-size: 13px; color: var(--muted); }
+  .modal-box ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+  .modal-box code { background: #0f172a; color: #38bdf8; padding: 2px 6px; border-radius: 4px; font-size: 12px; }
+  .search-wrap { position: relative; display: flex; align-items: center; }
+  .search-wrap input { padding-right: 30px; border-color: #3f4b5e; }
+  .search-clear { position: absolute; right: 6px; background: transparent; border: none; color: var(--muted); font-size: 16px; padding: 2px 6px; cursor: pointer; }
+  .key.search-hit, .m-btn.search-hit { border: 2px solid #38bdf8 !important; box-shadow: 0 0 10px rgba(56, 189, 248, 0.45); }
+  .legend-compact { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted); padding: 8px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; }
+  @media (max-width: 960px) {
+    body { height: auto; min-height: 100vh; overflow-y: auto; }
+    header { flex-wrap: wrap; padding: 10px 12px; }
+    .header-actions { flex-wrap: wrap; width: 100%; }
+    .header-actions button, .header-actions select { flex: 1; min-width: 110px; }
+    .workspace { display: flex; flex-direction: column; overflow: visible; }
+    .visual-area { padding: 12px; width: 100%; overflow: visible; }
+    .devices-wrapper { width: 100%; overflow-x: auto; padding: 12px; }
+    .sidebar { border-left: none; border-top: 1px solid var(--border); height: auto; max-height: none; overflow: visible; }
+    .actions-list { max-height: 360px; }
+  }
+  @media (min-width: 961px) {
+    .workspace { height: calc(100vh - 96px); }
+    .sidebar { height: 100%; display: flex; flex-direction: column; }
+    .actions-list { flex: 1; min-height: 120px; overflow-y: auto; }
+  }
+  @media (min-width: 961px) {
+    .workspace { height: calc(100vh - 96px); }
+    .sidebar { height: 100%; display: flex; flex-direction: column; }
+    .actions-list { flex: 1; min-height: 120px; overflow-y: auto; }
+  }
+  @media (min-width: 961px) {
+    .workspace { display: grid !important; grid-template-columns: 1fr 370px !important; height: calc(100vh - 96px) !important; overflow: hidden !important; }
+    .visual-area { height: 100%; overflow-y: auto; }
+    .sidebar { height: 100%; display: flex; flex-direction: column; overflow: hidden; border-left: 1px solid var(--border); border-top: none; }
+    .actions-list { flex: 1; min-height: 120px; overflow-y: auto; }
+  }
+  .action-item { user-select: none; -webkit-user-select: none; cursor: grab; }
+  .action-item[draggable="true"]:active { cursor: grabbing; }
+  .key.drag-over, .m-btn.drag-over {
+    border: 2px dashed var(--accent) !important;
+    background: rgba(245, 158, 11, 0.2) !important;
+    transform: scale(1.04);
+  }
+  .drag-ghost {
+    position: fixed; pointer-events: none; z-index: 9999;
+    background: var(--accent); color: #111; font-weight: 600; font-size: 12px;
+    padding: 5px 10px; border-radius: 5px; box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+    transform: translate(12px, 12px); white-space: nowrap;
+  }
+  #catFilter, #highlightCatBtn, #toggleAssignedBtn { height: 32px !important; padding: 4px 8px !important; box-sizing: border-box !important; }
+  .filter-row-strict {
+    display: flex; align-items: center; gap: 6px; width: 100%; max-width: 100%; overflow: hidden;
+  }
+  #catFilter {
+    flex: 1 1 auto !important; width: 0 !important; min-width: 0 !important;
+    height: 32px !important; padding: 4px 8px !important; font-size: 12px !important;
+    overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important;
+  }
+  #highlightCatBtn {
+    flex: 0 0 auto !important; height: 32px !important; padding: 4px 8px !important;
+    font-size: 12px !important; white-space: nowrap !important;
+  }
+  .dup-badge {
+    display: inline-block; background: rgba(245, 158, 11, 0.18); color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 4px;
+    padding: 1px 5px; font-size: 10px; font-weight: 700; margin-left: 6px;
+  }
+  .action-item.has-dup { border-right: 3px solid #fbbf24; }
+  .action-item.has-dup .action-keys { color: #fbbf24; font-weight: 600; }
+  .key-dup-tag {
+    font-size: 9px; font-weight: 700; background: rgba(245, 158, 11, 0.25);
+    color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.55);
+    border-radius: 3px; padding: 0 3px; margin-left: 3px;
+  }
+  .key.dup-twin, .m-btn.dup-twin {
+    border: 1.5px dashed #fbbf24 !important;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.35);
+  }
+  .tour-overlay {
+    position: fixed; inset: 0; background: rgba(9, 11, 15, 0.72);
+    z-index: 9990; display: none; pointer-events: auto;
+  }
+  .tour-overlay.active { display: block; }
+  .tour-spotlight {
+    position: fixed; z-index: 9991; border-radius: 8px;
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 0 9999px rgba(9, 11, 15, 0.75), 0 0 24px rgba(245, 158, 11, 0.55);
+    pointer-events: none; transition: all 0.25s ease; display: none;
+  }
+  .tour-spotlight.active { display: block; }
+  .tour-card {
+    position: fixed; z-index: 9995; width: 350px; max-width: calc(100vw - 24px);
+    background: var(--panel); border: 1px solid var(--accent); border-radius: 10px;
+    padding: 16px 18px; box-shadow: 0 18px 45px rgba(0,0,0,0.75);
+    display: none; flex-direction: column; gap: 10px; transition: all 0.25s ease;
+  }
+  .tour-card.active { display: flex; }
+  .tour-step-badge { font-size: 11px; color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .tour-title { font-size: 15px; font-weight: 700; color: var(--text); }
+  .tour-desc { font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .tour-desc strong { color: var(--text); }
+  .tour-badges-demo { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .tour-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<header>
+  <div class="title">
+    <span>WAR THUNDER — РЕДАКТОР УПРАВЛЕНИЯ v7</span>
+    <span class="badge" id="fileStatus">Базовый пресет WT</span>
+  </div>
+  <div class="header-actions">
+    <select id="layoutSelect">
+      <option value="75">Раскладка: 75% (Компакт)</option>
+      <option value="80">Раскладка: 80% (TKL)</option>
+      <option value="100">Раскладка: 100% (Full + Numpad)</option>
+    </select>
+    <input type="file" id="fileInput" accept=".blk,.blkx" style="display:none">
+    <button onclick="document.getElementById('fileInput').click()">Импорт .blk</button>
+    <button onclick="loadDefaultPreset()">Дефолт WT</button>
+    <button onclick="toggleHelpModal(true)" style="border-color:var(--accent); color:var(--accent);">? Обучение</button>
+    <button class="primary" onclick="exportBlk()">Экспорт .blk</button>
+  </div>
+</header>
+<div class="toolbar">
+  <div class="tabs" id="modeTabs">
+    <div class="tab active" data-mode="air">Самолёты</div>
+    <div class="tab" data-mode="heli">Вертолёты</div>
+    <div class="tab" data-mode="tank">Наземка</div>
+    <div class="tab" data-mode="ship">Флот</div>
+    <div class="tab" data-mode="common">Общее</div>
+    <div class="tab" data-mode="all">Все</div>
+    <label class="checkbox-label"><input type="checkbox" id="includeCommon" checked><span>+ Общие (показать пересечения)</span></label>
+  </div>
+  </div>
+</div>
+<div class="workspace">
+  <div class="visual-area">
+    <div class="devices-wrapper" id="devicesWrapper">
+      <div class="keyboard" id="keyboardContainer"></div>
+      <div class="mouse-box" id="mouseContainer"></div>
+    </div>
+    <div class="details-card">
+      <div class="details-header">
+        <div>
+          <strong id="selectedKeyTitle">Наведите курсор на клавишу для просмотра или нажмите для выбора</strong>
+          <span class="details-hint" id="inspectModeBadge" style="margin-left:8px;">Предпросмотр при наведении</span>
+        </div>
+        <span style="font-size:12px; color:var(--muted)" id="selectedKeyCode"></span>
+      </div>
+      <div class="bind-list" id="selectedKeyBinds">
+        <div style="color:var(--muted); font-size:13px;">Наведите курсор на любую кнопку клавиатуры или мыши, чтобы увидеть назначенные действия, оси и пересечения. Клик зафиксирует кнопку для редактирования.</div>
+      </div>
+    </div>
+  <div class="legend-compact">
+    <div class="legend-item"><span class="dot" style="background:var(--cat-flight)"></span>Полёт/Движение</div>
+    <div class="legend-item"><span class="dot" style="background:var(--cat-weapon)"></span>Вооружение</div>
+    <div class="legend-item"><span class="dot" style="background:var(--cat-radar)"></span>РЛС / Оптика</div>
+    <div class="legend-item"><span class="dot" style="background:var(--cat-counter)"></span>ЛТЦ / ДО / Защита</div>
+    <div class="legend-item"><span class="dot" style="background:var(--conflict)"></span>Пересечение с Общим</div>
+  </div>
+
+    </div>
+
+  <div class="sidebar">
+    <h3>Назначение действия</h3>
+    <div class="combo-builder">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:12px; color:var(--muted);">Выбрано для бинда:</span>
+        <div style="display:flex; gap:5px;"><button class="primary" style="padding:2px 9px; font-size:11px;" onclick="assignSelectedAction()">+ Назначить</button><button style="padding:2px 8px; font-size:11px;" onclick="clearCombo()">Очистить</button></div>
+      </div>
+      <div class="combo-slots" id="comboSlots"><span style="font-size:12px; color:var(--muted);">Кликните по клавише на схеме</span></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <label class="checkbox-label" style="margin-left:0; font-size:12px;"><input type="checkbox" id="comboModeToggle"><span>Связка (2 кнопки)</span></label>
+        <label class="checkbox-label" style="margin-left:0; font-size:12px;"><input type="checkbox" id="hideAssignedChk" onchange="hideAssigned=this.checked; renderSidebar();"><span>Скрыть назначенные</span></label>
+      </div>
+    </div>
+    <div class="filter-row-strict">
+      <select id="catFilter">
+        <option value="all">Все разделы</option>
+        <option value="flight">Управление / Механизация / Двигатель</option>
+        <option value="radar">Управление РЛС / ОЛС</option>
+        <option value="weapon">Вооружение / ЛТЦ / Стрелки</option>
+        <option value="ui">Камера / Прицеливание / Разное</option>
+      </select>
+      <button id="highlightCatBtn" onclick="toggleCatHighlight()" title="Подсветить назначенные клавиши выбранного раздела на схеме">Подсветка: ВЫКЛ</button>
+    </div>
+    <div class="search-wrap"><input type="text" id="searchInput" placeholder="Поиск (шасси, радар, ЛТЦ)..."><button class="search-clear" onclick="clearSearch()">×</button></div>
+    <div class="actions-list" id="actionsList"></div>
+    
+  </div>
+</div>
+<script>
+const RU_B64 = "{{RU_B64}}";
+const DEF_B64 = "{{DEF_B64}}";
+
+function decodeB64Json(b64, fallback) {
+  try {
+    if (!b64 || b64.startsWith("{{")) return fallback;
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder("utf-8").decode(bytes));
+  } catch (e) { return fallback; }
+}
+
+const RU_DICT = decodeB64Json(RU_B64, {});
+const DEFAULT_HOTKEYS = decodeB64Json(DEF_B64, {});
+
+const KEY_NAMES = {
+  1:"Esc", 2:"1", 3:"2", 4:"3", 5:"4", 6:"5", 7:"6", 8:"7", 9:"8", 10:"9", 11:"0", 12:"-", 13:"=", 14:"Bspc",
+  15:"Tab", 16:"Q", 17:"W", 18:"E", 19:"R", 20:"T", 21:"Y", 22:"U", 23:"I", 24:"O", 25:"P", 26:"[", 27:"]", 28:"Enter",
+  29:"LCtrl", 30:"A", 31:"S", 32:"D", 33:"F", 34:"G", 35:"H", 36:"J", 37:"K", 38:"L", 39:";", 40:"'", 41:"~",
+  42:"LShift", 43:"\\", 44:"Z", 45:"X", 46:"C", 47:"V", 48:"B", 49:"N", 50:"M", 51:",", 52:".", 53:"/", 54:"RShift",
+  55:"Num*", 56:"LAlt", 57:"Space", 58:"Caps", 59:"F1", 60:"F2", 61:"F3", 62:"F4", 63:"F5", 64:"F6", 65:"F7", 66:"F8",
+  67:"F9", 68:"F10", 87:"F11", 88:"F12", 69:"NumLock", 70:"ScrLk", 71:"Num7", 72:"Num8", 73:"Num9", 74:"Num-",
+  75:"Num4", 76:"Num5", 77:"Num6", 78:"Num+", 79:"Num1", 80:"Num2", 81:"Num3", 82:"Num0", 83:"Num.",
+  156:"NumEnter", 157:"RCtrl", 181:"Num/", 183:"PrtScr", 184:"RAlt", 197:"Pause", 199:"Home", 200:"Up",
+  201:"PgUp", 203:"Left", 205:"Right", 207:"End", 208:"Down", 209:"PgDn", 210:"Ins", 211:"Del", 219:"Win"
+};
+const MOUSE_NAMES = { 0:"ЛКМ", 1:"ПКМ", 2:"СКМ", 3:"Бок 1", 4:"Бок 2" };
+
+const LAYOUTS = {
+  "75": {
+    main: [
+      { fn:true, keys:[{c:1},{c:59},{c:60},{c:61},{c:62},{c:63},{c:64},{c:65},{c:66},{c:67},{c:68},{c:87},{c:88},{c:183},{c:211}] },
+      { keys:[{c:41},{c:2},{c:3},{c:4},{c:5},{c:6},{c:7},{c:8},{c:9},{c:10},{c:11},{c:12},{c:13},{c:14,w:"w-200"},{c:199}] },
+      { keys:[{c:15,w:"w-150"},{c:16},{c:17},{c:18},{c:19},{c:20},{c:21},{c:22},{c:23},{c:24},{c:25},{c:26},{c:27},{c:43,w:"w-150"},{c:201}] },
+      { keys:[{c:58,w:"w-175"},{c:30},{c:31},{c:32},{c:33},{c:34},{c:35},{c:36},{c:37},{c:38},{c:39},{c:40},{c:28,w:"w-225"},{c:209}] },
+      { keys:[{c:42,w:"w-225"},{c:44},{c:45},{c:46},{c:47},{c:48},{c:49},{c:50},{c:51},{c:52},{c:53},{c:54,w:"w-175"},{c:200},{c:207}] },
+      { keys:[{c:29,w:"w-125"},{c:219,w:"w-125"},{c:56,w:"w-125"},{c:57,w:"w-625"},{c:184},{c:157},{c:203},{c:208},{c:205}] }
+    ]
+  },
+  "80": {
+    main: [
+      { fn:true, keys:[{c:1},{sp:"spacer-10"},{c:59},{c:60},{c:61},{c:62},{sp:"spacer-05"},{c:63},{c:64},{c:65},{c:66},{sp:"spacer-05"},{c:67},{c:68},{c:87},{c:88}] },
+      { keys:[{c:41},{c:2},{c:3},{c:4},{c:5},{c:6},{c:7},{c:8},{c:9},{c:10},{c:11},{c:12},{c:13},{c:14,w:"w-200"}] },
+      { keys:[{c:15,w:"w-150"},{c:16},{c:17},{c:18},{c:19},{c:20},{c:21},{c:22},{c:23},{c:24},{c:25},{c:26},{c:27},{c:43,w:"w-150"}] },
+      { keys:[{c:58,w:"w-175"},{c:30},{c:31},{c:32},{c:33},{c:34},{c:35},{c:36},{c:37},{c:38},{c:39},{c:40},{c:28,w:"w-225"}] },
+      { keys:[{c:42,w:"w-225"},{c:44},{c:45},{c:46},{c:47},{c:48},{c:49},{c:50},{c:51},{c:52},{c:53},{c:54,w:"w-275"}] },
+      { keys:[{c:29,w:"w-125"},{c:219,w:"w-125"},{c:56,w:"w-125"},{c:57,w:"w-625"},{c:184,w:"w-125"},{c:219,w:"w-125"},{c:157,w:"w-125"}] }
+    ],
+    nav: [
+      { fn:true, keys:[{c:183},{c:70},{c:197}] }, { keys:[{c:210},{c:199},{c:201}] },
+      { keys:[{c:211},{c:207},{c:209}] }, { keys:[] },
+      { keys:[{sp:"spacer-10"},{c:200},{sp:"spacer-10"}] }, { keys:[{c:203},{c:208},{c:205}] }
+    ]
+  },
+  "100": {
+    numpad: [
+      { fn:true, keys:[] }, { keys:[{c:69},{c:181},{c:55},{c:74}] },
+      { keys:[{c:71},{c:72},{c:73},{c:78}] }, { keys:[{c:75},{c:76},{c:77},{sp:"spacer-10"}] },
+      { keys:[{c:79},{c:80},{c:81},{c:156}] }, { keys:[{c:82,w:"w-200"},{c:83},{sp:"spacer-10"}] }
+    ]
+  }
+};
+LAYOUTS["100"].main = LAYOUTS["80"].main;
+LAYOUTS["100"].nav = LAYOUTS["80"].nav;
+
+let rawLines = [];
+let hkStartLine = -1;
+let hkEndLine = -1;
+let rawExtraLinesById = {};
+let originalIdsOrder = [];
+let userBinds = {};
+let inheritedDefaultIds = new Set(); // ID, подтянутые из базового пресета (отсутствовали в .blk пользователя)
+let currentMode = "air";
+let includeCommon = true;
+let currentLayout = "75";
+let selectedInputs = [];
+let hoveredInput = null;
+let selectedActionId = null;
+let hideAssigned = false;
+
+const AXIS_LABELS = {
+  throttle: "Газ", ailerons: "Крен", elevator: "Тангаж", rudder: "Рыскание",
+  sweep: "Стреловидность", flaps: "Закрылки", prop_pitch: "Шаг винта", mixture: "Смесь",
+  radiator: "Радиатор", oil_radiator: "Маслорадиатор", turbo_charger: "Нагнетатель",
+  trim_elevator: "Триммер тангажа", trim_ailerons: "Триммер крена", trim_rudder: "Триммер рыскания",
+  brake_left: "Тормоз левый", brake_right: "Тормоз правый", vtol: "Вектор тяги (СВВП)",
+  sensor_cue_x: "Целеуказание РЛС (X)", sensor_cue_z: "Целеуказание РЛС (Z)",
+  weapon_aim_heading: "Прицел вооружения (X)", weapon_aim_pitch: "Прицел вооружения (Y)",
+  gm_throttle: "Газ / Движение", gm_steering: "Поворот", gm_sight_distance: "Дальность прицела",
+  helicopter_collective: "Шаг-газ", helicopter_cyclic_roll: "Крен (верт.)",
+  helicopter_cyclic_pitch: "Тангаж (верт.)", helicopter_pedals: "Педали / Рыскание (верт.)",
+  ship_main_engine: "Машинный телеграф", ship_steering: "Руль корабля",
+  zoom: "Приближение (Зум)", camx: "Обзор (X)", camy: "Обзор (Y)"
+};
+
+const CORE_AIR_AXES = new Set(["throttle", "ailerons", "elevator", "rudder", "sweep", "flaps", "prop_pitch", "vtol"]);
+
+function isAxisId(id) {
+  return /_range(Min|Max|Set)$/.test(id);
+}
+
+function getActionModes(id) {
+  if (id.startsWith("ID_HUMAN_") || id.startsWith("human_") || id.includes("_HUMAN_UAV") ||
+      id.startsWith("ID_REPLAY_") || id.startsWith("ID_SUBMARINE_") || id.startsWith("submarine_") ||
+      id.startsWith("hangar_") || id.startsWith("decal_") || id.startsWith("ID_EXPO_") || id.startsWith("ID_CREW_SWITCH_")) {
+    return ["ignored"];
+  }
+
+  if (isAxisId(id)) {
+    const base = id.replace(/_range(Min|Max|Set)$/, "");
+    if (base.startsWith("gm_")) return ["tank"];
+    if (base.startsWith("helicopter_")) return ["heli"];
+    if (base.startsWith("ship_")) return ["ship"];
+    if (base === "zoom" || base === "camx" || base === "camy" || base.startsWith("head_pos")) return ["common"];
+    if (AXIS_LABELS[base]) return ["air"];
+    return ["ignored"];
+  }
+
+  if (id.endsWith("_HELICOPTER")) return ["heli"];
+  if (id.includes("_GM_") || id.includes("_TANK") || ["ID_RANGEFINDER","ID_SCOUT","ID_SHOOT_ARTILLERY","ID_SMOKE_SCREEN","ID_SMOKE_SCREEN_GENERATOR","ID_REPAIR_BREACHES","ID_CAMERA_BINOCULARS","ID_CAMERA_OPTICS","ID_DESIGNATE_TARGET","ID_TOGGLE_LASER_DESIGNATOR","ID_TRANS_GEAR_UP","ID_TRANS_GEAR_DOWN","ID_MINE_DETONATION","ID_TOGGLE_AA_COMPLEX_MENU"].includes(id)) return ["tank"];
+  if (id.includes("_SHIP") || id.includes("_NAVAL") || id === "ID_REPAIR_BREACHES") return ["ship"];
+  if (id.startsWith("ID_CAMERA_") || id.startsWith("ID_SCREENSHOT") || id.startsWith("ID_FLIGHTMENU") ||
+      id.startsWith("ID_MPSTATSCREEN") || id.startsWith("ID_PTT") || id.startsWith("ID_HIDE_HUD") ||
+      id.startsWith("ID_HELP") || id.startsWith("ID_CONTINUE") || id.startsWith("ID_TOGGLE_CHAT") ||
+      id.startsWith("ID_VOICE_MESSAGE") || id.startsWith("ID_SHOW_VOICE_") || id === "ID_TACTICAL_MAP" ||
+      id === "ID_SHOW_MULTIFUNC_WHEEL_MENU" || id === "ID_ZOOM_TOGGLE" || id === "ID_TOGGLE_VIEW") return ["common"];
+  return ["air"];
+}
+
+function detectCategory(id) {
+  if (id.includes("SENSOR") || id.includes("RADAR") || id.includes("LOCK") || id.includes("OPTICS") || id.includes("CAMERA") || id.includes("NIGHT_VISION") || id.includes("RANGEFINDER") || id.startsWith("sensor_cue")) return "radar";
+  if (id.includes("FIRE") || id.includes("AAM") || id.includes("AGM") || id.includes("BOMB") || id.includes("ROCKET") || id.includes("GUN") || id.includes("WEAPON") || id.includes("JETTISON") || id.startsWith("weapon_aim")) return "weapon";
+  if (id.includes("FLARE") || id.includes("CHAFF") || id.includes("COUNTERMEASURE") || id.includes("SMOKE") || id.includes("EXTINGUISHER") || id.includes("REPAIR")) return "counter";
+  if (isAxisId(id) || id.includes("FLAPS") || id.includes("GEAR") || id.includes("AIR_BRAKE") || id.includes("BOOSTERS") || id.includes("MANEUVERABILITY") || id.includes("ENGINE") || id.includes("CHUTE")) return "flight";
+  return "ui";
+}
+
+function getCatColor(cat) {
+  return { flight:"var(--cat-flight)", weapon:"var(--cat-weapon)", radar:"var(--cat-radar)", counter:"var(--cat-counter)", ui:"var(--cat-ui)" }[cat] || "var(--cat-ui)";
+}
+
+function getActionLabel(id) {
+  if (isAxisId(id)) {
+    const suffix = id.endsWith("_rangeMax") ? " (+)" : id.endsWith("_rangeMin") ? " (−)" : " (Сброс)";
+    const base = id.replace(/_range(Min|Max|Set)$/, "");
+    if (AXIS_LABELS[base]) return AXIS_LABELS[base] + suffix;
+    let raw = RU_DICT[id] || RU_DICT[base] || base;
+    raw = raw.replace(/^Активация оси\s+/i, "");
+    return raw.charAt(0).toUpperCase() + raw.slice(1) + (RU_DICT[id] ? "" : suffix);
+  }
+  return RU_DICT[id] || id;
+}
+
+function formatInput(inp) {
+  return inp.type === "k" ? (KEY_NAMES[inp.code] || `Key#${inp.code}`) : (MOUSE_NAMES[inp.code] || `Mouse#${inp.code}`);
+}
+function formatCombo(combo) { return combo.map(formatInput).join(" + "); }
+function sameInput(a, b) { return a && b && a.type === b.type && a.code === b.code; }
+
+function parseDefaultEntry(val) {
+  const entries = Array.isArray(val) ? val : [val];
+  const res = [];
+  for (const entry of entries) {
+    const combo = [];
+    if (entry.keyboardKey !== undefined) (Array.isArray(entry.keyboardKey) ? entry.keyboardKey : [entry.keyboardKey]).forEach(k => combo.push({ type:"k", code:Number(k) }));
+    if (entry.mouseButton !== undefined) (Array.isArray(entry.mouseButton) ? entry.mouseButton : [entry.mouseButton]).forEach(m => combo.push({ type:"m", code:Number(m) }));
+    if (combo.length > 0) res.push(combo);
+  }
+  return res;
+}
+
+function loadDefaultPreset() {
+  userBinds = {}; rawLines = []; hkStartLine = -1; hkEndLine = -1; rawExtraLinesById = {};
+  inheritedDefaultIds.clear();
+  originalIdsOrder = Object.keys(DEFAULT_HOTKEYS);
+  for (const [id, val] of Object.entries(DEFAULT_HOTKEYS)) {
+    userBinds[id] = parseDefaultEntry(val);
+  }
+  document.getElementById("fileStatus").textContent = "Базовый пресет WT";
+  renderAll();
+}
+
+function parseUserBlk(text) {
+  rawLines = text.replace(/\r\n/g, "\n").split("\n");
+  hkStartLine = -1; hkEndLine = -1;
+  userBinds = {}; rawExtraLinesById = {}; originalIdsOrder = [];
+  inheritedDefaultIds.clear();
+  const seenIds = new Set();
+
+  let depth = 0;
+  for (let i = 0; i < rawLines.length; i++) {
+    const line = rawLines[i].trim();
+    if (hkStartLine === -1 && /^hotkeys\s*\{/.test(line)) {
+      hkStartLine = i; depth = 1; continue;
+    }
+    if (hkStartLine !== -1 && hkEndLine === -1) {
+      for (const ch of line) { if (ch === "{") depth++; else if (ch === "}") depth--; }
+      if (depth === 0) { hkEndLine = i; break; }
+    }
+  }
+
+  if (hkStartLine === -1 || hkEndLine === -1) return;
+
+  let curId = null; let curLines = []; let blockDepth = 0;
+  for (let i = hkStartLine + 1; i < hkEndLine; i++) {
+    const raw = rawLines[i];
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+
+    if (blockDepth === 0) {
+      const m = trimmed.match(/^([A-Za-z0-9_]+)\s*\{(.*)$/);
+      if (m) {
+        curId = m[1];
+        if (!seenIds.has(curId)) { seenIds.add(curId); originalIdsOrder.push(curId); }
+        if (!userBinds[curId]) userBinds[curId] = [];
+        if (m[2].includes("}")) { curId = null; } else { blockDepth = 1; curLines = []; }
+      }
+    } else {
+      for (const ch of trimmed) { if (ch === "{") blockDepth++; else if (ch === "}") blockDepth--; }
+      if (blockDepth === 0) {
+        const combo = []; const extras = [];
+        for (const bl of curLines) {
+          const km = bl.trim().match(/^(keyboardKey|mouseButton):i=(\d+)$/);
+          if (km) combo.push({ type: km[1] === "keyboardKey" ? "k" : "m", code: Number(km[2]) });
+          else if (bl.trim()) extras.push(bl);
+        }
+        if (combo.length > 0 && extras.length === 0) userBinds[curId].push(combo);
+        else if (extras.length > 0) {
+          if (!rawExtraLinesById[curId]) rawExtraLinesById[curId] = [];
+          rawExtraLinesById[curId].push(curLines.slice());
+        }
+        curId = null;
+      } else { curLines.push(raw); }
+    }
+  }
+
+  // Наследуем из DEFAULT_HOTKEYS все действия и оси, которых вообще не было в .blk пользователя
+  for (const [defId, defVal] of Object.entries(DEFAULT_HOTKEYS)) {
+    if (!seenIds.has(defId)) {
+      const modes = getActionModes(defId);
+      if (modes.includes("ignored")) continue;
+      const combos = parseDefaultEntry(defVal);
+      if (combos.length > 0) {
+        userBinds[defId] = combos;
+        inheritedDefaultIds.add(defId);
+      }
+    }
+  }
+}
+
+function exportBlk() {
+  const newHkLines = ["  hotkeys{"];
+  const allExportIds = [...originalIdsOrder];
+  // Добавляем только те ID из унаследованных/новых, которые пользователь изменил или назначил вручную
+  for (const id of Object.keys(userBinds)) {
+    if (!allExportIds.includes(id) && !inheritedDefaultIds.has(id) && userBinds[id].length > 0) {
+      allExportIds.push(id);
+    }
+  }
+
+  for (const id of allExportIds) {
+    const combos = userBinds[id] || [];
+    const extras = rawExtraLinesById[id] || [];
+    if (combos.length === 0 && extras.length === 0) {
+      newHkLines.push(`    ${id}{}`);
+    } else {
+      for (const combo of combos) {
+        newHkLines.push(`    ${id}{`);
+        for (const inp of combo) newHkLines.push(`      ${inp.type === "k" ? "keyboardKey" : "mouseButton"}:i=${inp.code}`);
+        newHkLines.push("    }");
+      }
+      for (const exBlock of extras) {
+        newHkLines.push(`    ${id}{`);
+        exBlock.forEach(l => newHkLines.push(l));
+        newHkLines.push("    }");
+      }
+    }
+  }
+  newHkLines.push("  }");
+
+  let finalLines = (rawLines.length > 0 && hkStartLine !== -1 && hkEndLine !== -1)
+    ? [...rawLines.slice(0, hkStartLine), ...newHkLines, ...rawLines.slice(hkEndLine + 1)]
+    : ["controls{", "  version:i=5", ...newHkLines, "}"];
+
+  const finalText = finalLines.join("\r\n");
+  const openCount = (finalText.match(/\{/g) || []).length;
+  const closeCount = (finalText.match(/\}/g) || []).length;
+  if (openCount !== closeCount) {
+    alert(`Ошибка проверки скобок ({: ${openCount}, }: ${closeCount}). Экспорт отменён.`);
+    return;
+  }
+
+  const blob = new Blob([finalText], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "wt_controls_edited.blk";
+  a.click();
+}
+
+function getBindsForInput(targetInp) {
+  const results = [];
+  for (const [id, combos] of Object.entries(userBinds)) {
+    const modes = getActionModes(id);
+    if (modes.includes("ignored")) continue;
+    const visible = currentMode === "all" || modes.includes(currentMode) || (includeCommon && modes.includes("common"));
+    if (!visible) continue;
+
+    for (let i = 0; i < combos.length; i++) {
+      if (combos[i].some(c => sameInput(c, targetInp))) {
+        results.push({
+          id, modes, cat: detectCategory(id), combo: combos[i], comboIdx: i,
+          locked: isAxisId(id), isInherited: inheritedDefaultIds.has(id)
+        });
+      }
+    }
+  }
+  return results;
+}
+
+function checkHasOverlap(binds) {
+  if (!includeCommon || currentMode === "common" || currentMode === "all") return false;
+  const commonCombos = new Set(binds.filter(b => b.modes.includes("common")).map(b => formatCombo(b.combo)));
+  if (commonCombos.size === 0) return false;
+  return binds.some(b => b.modes.includes(currentMode) && !b.modes.includes("common") && commonCombos.has(formatCombo(b.combo)));
+}
+
+function renderKeyboard() {
+  const container = document.getElementById("keyboardContainer");
+  container.innerHTML = "";
+  const layout = LAYOUTS[currentLayout];
+  const catFilter = document.getElementById("catFilter").value;
+
+  const activeInspect = hoveredInput || (selectedInputs.length === 1 ? selectedInputs[0] : null);
+  const partners = new Set();
+  if (activeInspect) {
+    getBindsForInput(activeInspect).forEach(b => {
+      if (b.combo.length > 1) b.combo.forEach(c => { if (!sameInput(c, activeInspect) && c.type === "k") partners.add(c.code); });
+    });
+  }
+
+  const buildBlock = (rows) => {
+    const blockEl = document.createElement("div");
+    blockEl.className = "kb-block";
+    rows.forEach(row => {
+      const rowEl = document.createElement("div");
+      rowEl.className = "kb-row" + (row.fn ? " fn-row" : "");
+      row.keys.forEach(k => {
+        if (k.sp) { const sp = document.createElement("div"); sp.className = k.sp; rowEl.appendChild(sp); return; }
+        const inp = { type: "k", code: k.c };
+        const binds = getBindsForInput(inp);
+        const isSelected = selectedInputs.some(s => sameInput(s, inp));
+        const isHovered = hoveredInput && sameInput(hoveredInput, inp);
+        const isPartner = partners.has(k.c);
+        const hasOverlap = checkHasOverlap(binds);
+        const hasAxis = binds.some(b => b.locked);
+
+        const matchesCat = catFilter !== "all" && binds.some(b => b.cat === catFilter);
+        const dimmedByCat = catFilter !== "all" && !matchesCat;
+
+        const keyEl = document.createElement("div");
+        keyEl.className = `key ${k.w || ""}`;
+        if (isSelected) keyEl.classList.add("selected");
+        if (isHovered) keyEl.classList.add("hovered-key");
+        if (isPartner) keyEl.classList.add("combo-partner");
+        if (hasOverlap) keyEl.classList.add("has-overlap");
+        if (hasAxis) keyEl.classList.add("axis-used");
+        if (matchesCat) {
+          keyEl.classList.add("cat-match");
+          keyEl.style.borderColor = getCatColor(catFilter);
+        }
+        if (dimmedByCat || (activeInspect && !isSelected && !isHovered && !isPartner && partners.size > 0)) {
+          keyEl.classList.add("dimmed");
+        }
+
+        const singleNormal = binds.find(b => !b.locked && b.combo.length === 1);
+        const coreAxis = binds.find(b => b.locked && CORE_AIR_AXES.has(b.id.replace(/_range(Min|Max|Set)$/, "")));
+        const anyAxis = binds.find(b => b.locked);
+        const primaryBind = singleNormal || coreAxis || anyAxis || binds[0];
+
+        const subText = primaryBind ? getActionLabel(primaryBind.id) : "";
+        const dotsHtml = binds.slice(0, 4).map(b => `<span class="mini-dot" style="background:${getCatColor(b.cat)}"></span>`).join("");
+
+        keyEl.innerHTML = `<div class="key-top"><span>${KEY_NAMES[k.c] || k.c}${hasAxis ? '<span class="axis-tag">ОСЬ</span>' : ''}</span></div> <div class="key-badges">${dotsHtml}</div> <div class="key-sub">${subText}</div>`;
+        keyEl.onclick = () => handleInputClick(inp);
+        keyEl.onmouseenter = () => handleInputHover(inp);
+        rowEl.appendChild(keyEl);
+      });
+      blockEl.appendChild(rowEl);
+    });
+    return blockEl;
+  };
+
+  container.appendChild(buildBlock(layout.main));
+  if (layout.nav) container.appendChild(buildBlock(layout.nav));
+  if (layout.numpad) container.appendChild(buildBlock(layout.numpad));
+}
+
+function renderMouse() {
+  const container = document.getElementById("mouseContainer");
+  const catFilter = document.getElementById("catFilter").value;
+
+  const makeBtn = (code, cls) => {
+    const inp = { type: "m", code };
+    const binds = getBindsForInput(inp);
+    const isSelected = selectedInputs.some(s => sameInput(s, inp));
+    const hasOverlap = checkHasOverlap(binds);
+    const matchesCat = catFilter !== "all" && binds.some(b => b.cat === catFilter);
+    const dimmedByCat = catFilter !== "all" && !matchesCat;
+    const label = binds[0] ? getActionLabel(binds[0].id) : "";
+    const dotsHtml = binds.slice(0, 3).map(b => `<span class="mini-dot" style="background:${getCatColor(b.cat)}"></span>`).join("");
+
+    return `<div class="m-btn ${cls} ${isSelected ? "selected" : ""} ${hasOverlap ? "has-overlap" : ""} ${matchesCat ? "cat-match" : ""} ${dimmedByCat ? "dimmed" : ""}" style="${matchesCat ? `border-color:${getCatColor(catFilter)}` : ""}" onclick="handleInputClick({type:'m', code:${code}})" onmouseenter="handleInputHover({type:'m', code:${code}})"> <div class="key-top"><span>${MOUSE_NAMES[code]}</span></div> <div class="key-badges">${dotsHtml}</div> <div class="key-sub">${label}</div> </div>`;
+  };
+  container.innerHTML = `<div class="mouse-top">${makeBtn(0, "m-lmb")}${makeBtn(2, "m-mmb")}${makeBtn(1, "m-rmb")}</div> <div class="mouse-sides">${makeBtn(4, "m-side")}${makeBtn(3, "m-side")}</div>`;
+}
+
+function handleInputHover(inp) {
+  hoveredInput = inp;
+  renderDetails();
+  renderKeyboard();
+}
+
+function handleInputClick(inp) {
+  const isComboMode = document.getElementById("comboModeToggle").checked;
+  if (!isComboMode) {
+    selectedInputs = [inp];
+  } else {
+    const existsIdx = selectedInputs.findIndex(s => sameInput(s, inp));
+    if (existsIdx >= 0) selectedInputs.splice(existsIdx, 1);
+    else if (selectedInputs.length < 2) selectedInputs.push(inp);
+    else selectedInputs = [inp];
+  }
+  renderAll();
+}
+
+function clearCombo() { selectedInputs = []; renderAll(); }
+
+function renderDetails() {
+  const titleEl = document.getElementById("selectedKeyTitle");
+  const badgeEl = document.getElementById("inspectModeBadge");
+  const codeEl = document.getElementById("selectedKeyCode");
+  const listEl = document.getElementById("selectedKeyBinds");
+
+  const targetInp = hoveredInput || (selectedInputs.length > 0 ? selectedInputs[0] : null);
+
+  if (!targetInp) {
+    titleEl.textContent = "Наведите курсор на клавишу для просмотра или нажмите для выбора";
+    badgeEl.textContent = "Ожидание наведения";
+    codeEl.textContent = "";
+    listEl.innerHTML = `<div style="color:var(--muted); font-size:13px;">Наведите курсор на любую кнопку клавиатуры или мыши, чтобы увидеть назначенные действия, оси и пересечения. Клик зафиксирует кнопку для редактирования.</div>`;
+    return;
+  }
+
+  if (hoveredInput) {
+    titleEl.textContent = `Клавиша: ${formatInput(hoveredInput)}`;
+    badgeEl.textContent = "Просмотр при наведении";
+  } else {
+    titleEl.textContent = `Зафиксировано: ${formatCombo(selectedInputs)}`;
+    badgeEl.textContent = "Выбрано кликом";
+  }
+  codeEl.textContent = `Код WT: ${targetInp.type === "k" ? "keyboardKey:i=" + targetInp.code : "mouseButton:i=" + targetInp.code}`;
+
+  const binds = getBindsForInput(targetInp);
+  if (binds.length === 0) {
+    listEl.innerHTML = `<div style="color:var(--muted); font-size:13px;">На эту клавишу в выбранных режимах ничего не назначено.</div>`;
+    return;
+  }
+
+  const modeNames = { air:"Самолёты", heli:"Вертолёты", tank:"Наземка", ship:"Флот", common:"Общее" };
+  const commonCombos = new Set(binds.filter(b => b.modes.includes("common")).map(b => formatCombo(b.combo)));
+
+  listEl.innerHTML = binds.map(b => {
+    const comboStr = formatCombo(b.combo);
+    const modeLabel = b.modes.map(m => modeNames[m] || m).join(" / ");
+    const isOverlap = includeCommon && currentMode !== "common" && currentMode !== "all" &&
+      ((b.modes.includes(currentMode) && !b.modes.includes("common") && commonCombos.has(comboStr)) ||
+       (b.modes.includes("common") && binds.some(x => x.modes.includes(currentMode) && !x.modes.includes("common") && formatCombo(x.combo) === comboStr)));
+
+    const rightControl = b.locked
+      ? `<span class="lock-badge" title="Настраивается только в самой игре">🔒 Ось (в игре)</span>`
+      : `<button class="danger" style="padding:3px 8px; font-size:11px;" onclick="removeBind('${b.id}', ${b.comboIdx})">Удалить</button>`;
+
+    const defBadge = b.isInherited ? `<span class="default-tag" title="Унаследовано из базового пресета игры">По умолч.</span>` : "";
+
+    return `<div class="bind-row ${isOverlap ? "overlap-warn" : ""} ${b.locked ? "axis-locked" : ""}"> <div> <span class="combo-pill">${comboStr}</span> <span class="mode-tag">${modeLabel}</span> <span class="dot" style="background:${getCatColor(b.cat)}; width:9px; height:9px; margin-right:6px;"></span> <strong>${getActionLabel(b.id)}</strong>${defBadge} ${isOverlap ? `<span style="color:var(--conflict); font-size:12px; margin-left:8px;">⚠ Пересечение с Общим</span>` : ""} </div> ${rightControl} </div>`;
+  }).join("");
+}
+
+function removeBind(id, comboIdx) {
+  if (isAxisId(id)) return;
+  if (userBinds[id]) {
+    userBinds[id].splice(comboIdx, 1);
+    // Помечаем как явно изменённое пользователем, чтобы при экспорте записался пустой блок ID{} (очистка дефолта в игре)
+    inheritedDefaultIds.delete(id);
+    renderAll();
+  }
+}
+
+function renderSidebar() {
+  const slotsEl = document.getElementById("comboSlots");
+  slotsEl.innerHTML = selectedInputs.length === 0
+    ? `<span style="font-size:12px; color:var(--muted);">Кликните по клавише на схеме</span>`
+    : selectedInputs.map(inp => `<span class="slot-chip">${formatInput(inp)}</span>`).join(" + ");
+
+  const query = document.getElementById("searchInput").value.trim().toLowerCase();
+  const catFilter = document.getElementById("catFilter").value;
+  const listEl = document.getElementById("actionsList");
+
+  const dictIds = Object.keys(RU_DICT).filter(k => k.startsWith("ID_"));
+  const allIds = Array.from(new Set([...dictIds, ...Object.keys(DEFAULT_HOTKEYS), ...Object.keys(userBinds), ...(typeof AIR_WHITELIST !== "undefined" ? AIR_WHITELIST : []), ...(typeof COMMON_WHITELIST !== "undefined" ? COMMON_WHITELIST : [])]));
+  const filtered = allIds.filter(id => {
+    if (isAxisId(id)) return false;
+    const modes = getActionModes(id);
+    if (modes.includes("ignored")) return false;
+    if (currentMode !== "all" && !modes.includes(currentMode) && !(includeCommon && modes.includes("common"))) return false;
+    if (catFilter !== "all" && detectCategory(id) !== catFilter) return false;
+    const combos = userBinds[id] || [];
+    if (hideAssigned && combos.length > 0) return false;
+    const label = getActionLabel(id).toLowerCase();
+    if (query && !label.includes(query) && !id.toLowerCase().includes(query)) return false;
+    return true;
+  }).sort((a, b) => getActionLabel(a).localeCompare(getActionLabel(b), "ru"));
+
+  listEl.innerHTML = filtered.map(id => {
+    const combos = userBinds[id] || [];
+    const keysStr = combos.map(formatCombo).join(", ");
+    const isSel = selectedActionId === id;
+    return `<div class="action-item ${isSel ? "selected" : ""}" onclick="selectAction('${id}')"> <span style="border-left:3px solid ${getCatColor(detectCategory(id))}; padding-left:6px;">${getActionLabel(id)}</span> <span class="action-keys">${keysStr}</span> </div>`;
+  }).join("");
+}
+
+function selectAction(id) { selectedActionId = id; renderSidebar(); }
+
+function assignSelectedAction() {
+  if (!selectedActionId || selectedInputs.length === 0) {
+    alert("Сначала выберите клавишу (или связку) кликом на схеме и действие в списке справа.");
+    return;
+  }
+  if (!userBinds[selectedActionId]) userBinds[selectedActionId] = [];
+  const newStr = formatCombo(selectedInputs);
+  if (!userBinds[selectedActionId].some(c => formatCombo(c) === newStr)) {
+    userBinds[selectedActionId].push(selectedInputs.map(x => ({ ...x })));
+    inheritedDefaultIds.delete(selectedActionId);
+  }
+  renderAll();
+}
+
+function toggleHideAssigned() {
+  hideAssigned = !hideAssigned;
+  document.getElementById("toggleAssignedBtn").textContent = `Скрыть назн.: ${hideAssigned ? "ВКЛ" : "ВЫКЛ"}`;
+  renderSidebar();
+}
+
+function renderAll() { renderKeyboard(); renderMouse(); renderDetails(); renderSidebar(); }
+
+document.getElementById("devicesWrapper").addEventListener("mouseleave", () => {
+  hoveredInput = null;
+  renderDetails();
+  renderKeyboard();
+});
+
+document.getElementById("layoutSelect").addEventListener("change", e => { currentLayout = e.target.value; renderKeyboard(); });
+document.getElementById("includeCommon").addEventListener("change", e => { includeCommon = e.target.checked; renderAll(); });
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    currentMode = tab.dataset.mode;
+    renderAll();
+  });
+});
+document.getElementById("searchInput").addEventListener("input", renderSidebar);
+document.getElementById("catFilter").addEventListener("change", () => {
+  renderKeyboard();
+  renderMouse();
+  renderSidebar();
+});
+document.getElementById("fileInput").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => { parseUserBlk(ev.target.result); document.getElementById("fileStatus").textContent = `Файл: ${file.name}`; renderAll(); saveToStorage(); };
+  reader.readAsText(file, "utf-8");
+});
+window.addEventListener("keydown", e => {
+  if (document.activeElement.tagName === "INPUT") return;
+  const codeMap = {
+    Escape:1, Digit1:2, Digit2:3, Digit3:4, Digit4:5, Digit5:6, Digit6:7, Digit7:8, Digit8:9, Digit9:10, Digit0:11,
+    Minus:12, Equal:13, Backspace:14, Tab:15, KeyQ:16, KeyW:17, KeyE:18, KeyR:19, KeyT:20, KeyY:21, KeyU:22,
+    KeyI:23, KeyO:24, KeyP:25, BracketLeft:26, BracketRight:27, Enter:28, ControlLeft:29, KeyA:30, KeyS:31,
+    KeyD:32, KeyF:33, KeyG:34, KeyH:35, KeyJ:36, KeyK:37, KeyL:38, Semicolon:39, Quote:40, Backquote:41,
+    ShiftLeft:42, Backslash:43, KeyZ:44, KeyX:45, KeyC:46, KeyV:47, KeyB:48, KeyN:49, KeyM:50, Comma:51,
+    Period:52, Slash:53, ShiftRight:54, AltLeft:56, Space:57, CapsLock:58, F1:59, F2:60, F3:61, F4:62,
+    F5:63, F6:64, F7:65, F8:66, F9:67, F10:68, F11:87, F12:88, AltRight:184, ControlRight:157,
+    Home:199, ArrowUp:200, PageUp:201, ArrowLeft:203, ArrowRight:205, End:207, ArrowDown:208, PageDown:209,
+    Insert:210, Delete:211
+  };
+  if (codeMap[e.code]) { e.preventDefault(); handleInputClick({ type: "k", code: codeMap[e.code] }); }
+});
+
+const STORAGE_KEY = "wt_controls_autosave_v1";
+function saveToStorage() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      rawLines, hkStartLine, hkEndLine, rawExtraLinesById, originalIdsOrder, userBinds,
+      statusText: document.getElementById("fileStatus").textContent, layout: currentLayout
+    }));
+  } catch (e) {}
+}
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!data || !data.userBinds) return false;
+    rawLines = data.rawLines || []; hkStartLine = data.hkStartLine ?? -1; hkEndLine = data.hkEndLine ?? -1;
+    rawExtraLinesById = data.rawExtraLinesById || {}; originalIdsOrder = data.originalIdsOrder || [];
+    userBinds = data.userBinds;
+    if (data.layout) { currentLayout = data.layout; document.getElementById("layoutSelect").value = currentLayout; }
+    document.getElementById("fileStatus").textContent = (data.statusText || "Автосохранение") + " (восстановлено)";
+    renderAll(); return true;
+  } catch (e) { return false; }
+}
+function toggleHelpModal(show) { document.getElementById("helpModal").classList.toggle("open", show); }
+function clearSearch() { document.getElementById("searchInput").value = ""; renderAll(); }
+const origRenderKeyboard = renderKeyboard;
+renderKeyboard = function() {
+  origRenderKeyboard();
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  if (!q) return;
+  document.querySelectorAll(".key").forEach(el => {
+    const keyLabel = el.querySelector(".key-top span")?.childNodes[0]?.textContent?.trim();
+    const code = Object.keys(KEY_NAMES).find(k => KEY_NAMES[k] === keyLabel);
+    if (!code) return;
+    const binds = getBindsForInput({ type: "k", code: Number(code) });
+    if (binds.some(b => getActionLabel(b.id).toLowerCase().includes(q))) {
+      el.classList.add("search-hit");
+    }
+  });
+};
+
+const origRenderMouse = renderMouse;
+renderMouse = function() {
+  origRenderMouse();
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  if (!q) return;
+  document.querySelectorAll(".m-btn").forEach(el => {
+    const mLabel = el.querySelector(".key-top span")?.textContent?.trim();
+    const code = Object.keys(MOUSE_NAMES).find(k => MOUSE_NAMES[k] === mLabel);
+    if (code === undefined) return;
+    const binds = getBindsForInput({ type: "m", code: Number(code) });
+    if (binds.some(b => getActionLabel(b.id).toLowerCase().includes(q))) {
+      el.classList.add("search-hit");
+    }
+  });
+};
+const origAssign = assignSelectedAction;
+assignSelectedAction = function() { origAssign(); saveToStorage(); };
+const origRemove = removeBind;
+removeBind = function(id, idx) { origRemove(id, idx); saveToStorage(); };
+function normStr(s) {
+  return (s || "").toLowerCase().replace(/ё/g, "е");
+}
+
+renderSidebar = function() {
+  const slotsEl = document.getElementById("comboSlots");
+  slotsEl.innerHTML = selectedInputs.length === 0
+    ? '<span style="font-size:12px; color:var(--muted);">Кликайте по клавишам на схеме</span>'
+    : selectedInputs.map(inp => `<span class="slot-chip">${formatInput(inp)}</span>`).join(" + ");
+
+  const query = normStr(document.getElementById("searchInput").value.trim());
+  const catFilter = document.getElementById("catFilter").value;
+  const listEl = document.getElementById("actionsList");
+
+  const dictIds = Object.keys(RU_DICT).filter(k => k.startsWith("ID_") && !k.startsWith("ID_HUMAN_") && !k.startsWith("ID_REPLAY_") && !k.startsWith("ID_EXPO_"));
+  const allIds = Array.from(new Set([...dictIds, ...Object.keys(DEFAULT_HOTKEYS), ...Object.keys(userBinds)]));
+
+  const filtered = allIds.filter(id => {
+    if (isAxisId(id)) return false;
+    const modes = getActionModes(id);
+    if (modes.includes("ignored") && !query) return false;
+    if (!query && currentMode !== "all" && !modes.includes(currentMode) && !(includeCommon && modes.includes("common"))) return false;
+    if (catFilter !== "all" && detectCategory(id) !== catFilter) return false;
+    const combos = userBinds[id] || [];
+    if (hideAssigned && combos.length > 0) return false;
+    const label = normStr(getActionLabel(id));
+    if (query && !label.includes(query) && !normStr(id).includes(query)) return false;
+    return true;
+  }).sort((a, b) => getActionLabel(a).localeCompare(getActionLabel(b), "ru"));
+
+  listEl.innerHTML = filtered.map(id => {
+    const combos = userBinds[id] || [];
+    const keysStr = combos.map(formatCombo).join(", ");
+    const isSel = selectedActionId === id;
+    return `<div class="action-item ${isSel ? "selected" : ""}" onclick="selectAction('${id}')">
+              <span style="border-left:3px solid ${getCatColor(detectCategory(id))}; padding-left:6px;">${getActionLabel(id)}</span>
+              <span class="action-keys">${keysStr}</span>
+            </div>`;
+  }).join("");
+};
+document.getElementById("searchInput").addEventListener("input", () => { renderKeyboard(); renderMouse(); renderSidebar(); });
+let draggedActionId = null;
+
+const origSidebarForDnd = renderSidebar;
+renderSidebar = function() {
+  origSidebarForDnd();
+  document.querySelectorAll("#actionsList .action-item").forEach(item => {
+    const onclickAttr = item.getAttribute("onclick") || "";
+    const m = onclickAttr.match(/selectAction\('([^']+)'\)/);
+    if (!m) return;
+    const actionId = m[1];
+    item.setAttribute("draggable", "true");
+    item.addEventListener("dragstart", e => {
+      draggedActionId = actionId;
+      e.dataTransfer.setData("text/plain", actionId);
+      e.dataTransfer.effectAllowed = "copy";
+    });
+    item.addEventListener("dragend", () => {
+      draggedActionId = null;
+      document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
+    });
+  });
+};
+
+function attachDropTarget(el, inp) {
+  el.addEventListener("dragover", e => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    el.classList.add("drag-over");
+  });
+  el.addEventListener("dragleave", () => {
+    el.classList.remove("drag-over");
+  });
+  el.addEventListener("drop", e => {
+    e.preventDefault();
+    el.classList.remove("drag-over");
+    const actionId = e.dataTransfer.getData("text/plain") || draggedActionId;
+    if (!actionId) return;
+    if (!userBinds[actionId]) userBinds[actionId] = [];
+    const newStr = formatCombo([inp]);
+    if (!userBinds[actionId].some(c => formatCombo(c) === newStr)) {
+      userBinds[actionId].push([{ ...inp }]);
+    }
+    selectedActionId = actionId;
+    selectedInputs = [{ ...inp }];
+    renderAll();
+    if (typeof saveToStorage === "function") saveToStorage();
+  });
+}
+
+const origKbForDnd = renderKeyboard;
+renderKeyboard = function() {
+  origKbForDnd();
+  document.querySelectorAll("#keyboardContainer .key").forEach(el => {
+    const keyLabel = el.querySelector(".key-top span")?.childNodes[0]?.textContent?.trim();
+    const code = Object.keys(KEY_NAMES).find(k => KEY_NAMES[k] === keyLabel);
+    if (code) attachDropTarget(el, { type: "k", code: Number(code) });
+  });
+};
+
+const origMouseForDnd = renderMouse;
+renderMouse = function() {
+  origMouseForDnd();
+  document.querySelectorAll("#mouseContainer .m-btn").forEach(el => {
+    const mLabel = el.querySelector(".key-top span")?.textContent?.trim();
+    const code = Object.keys(MOUSE_NAMES).find(k => MOUSE_NAMES[k] === mLabel);
+    if (code !== undefined) attachDropTarget(el, { type: "m", code: Number(code) });
+  });
+};
+let customDragId = null;
+let customDragGhost = null;
+let dragStartPos = null;
+let lastHoverTarget = null;
+
+document.addEventListener("pointerdown", e => {
+  if (e.button !== 0) return;
+  const item = e.target.closest("#actionsList .action-item");
+  if (!item) return;
+  const onclickAttr = item.getAttribute("onclick") || "";
+  const m = onclickAttr.match(/selectAction\('([^']+)'\)/);
+  if (!m) return;
+  customDragId = m[1];
+  dragStartPos = { x: e.clientX, y: e.clientY };
+});
+
+document.addEventListener("pointermove", e => {
+  if (!customDragId || !dragStartPos) return;
+  if (!customDragGhost) {
+    if (Math.hypot(e.clientX - dragStartPos.x, e.clientY - dragStartPos.y) < 6) return;
+    customDragGhost = document.createElement("div");
+    customDragGhost.className = "drag-ghost";
+    customDragGhost.textContent = getActionLabel(customDragId);
+    document.body.appendChild(customDragGhost);
+  }
+  customDragGhost.style.left = e.clientX + "px";
+  customDragGhost.style.top = e.clientY + "px";
+
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  const target = under ? under.closest("#keyboardContainer .key, #mouseContainer .m-btn") : null;
+  if (lastHoverTarget && lastHoverTarget !== target) {
+    lastHoverTarget.classList.remove("drag-over");
+  }
+  if (target) {
+    target.classList.add("drag-over");
+    lastHoverTarget = target;
+  } else {
+    lastHoverTarget = null;
+  }
+});
+
+document.addEventListener("pointerup", e => {
+  if (!customDragId) return;
+  if (customDragGhost) {
+    customDragGhost.remove();
+    customDragGhost = null;
+    if (lastHoverTarget) {
+      lastHoverTarget.classList.remove("drag-over");
+      let inp = null;
+      if (lastHoverTarget.classList.contains("key")) {
+        const keyLabel = lastHoverTarget.querySelector(".key-top span")?.childNodes[0]?.textContent?.trim();
+        const code = Object.keys(KEY_NAMES).find(k => KEY_NAMES[k] === keyLabel);
+        if (code) inp = { type: "k", code: Number(code) };
+      } else if (lastHoverTarget.classList.contains("m-btn")) {
+        const mLabel = lastHoverTarget.querySelector(".key-top span")?.textContent?.trim();
+        const code = Object.keys(MOUSE_NAMES).find(k => MOUSE_NAMES[k] === mLabel);
+        if (code !== undefined) inp = { type: "m", code: Number(code) };
+      }
+      if (inp) {
+        if (!userBinds[customDragId]) userBinds[customDragId] = [];
+        const newStr = formatCombo([inp]);
+        if (!userBinds[customDragId].some(c => formatCombo(c) === newStr)) {
+          userBinds[customDragId].push([{ ...inp }]);
+        }
+        selectedActionId = customDragId;
+        selectedInputs = [{ ...inp }];
+        renderAll();
+        if (typeof saveToStorage === "function") saveToStorage();
+      }
+      lastHoverTarget = null;
+    }
+  }
+  customDragId = null;
+  dragStartPos = null;
+});
+const origHoverForDrag = handleInputHover;
+handleInputHover = function(inp) {
+  if (typeof customDragGhost !== "undefined" && customDragGhost) return;
+  origHoverForDrag(inp);
+};
+
+document.addEventListener("pointerup", e => {
+  if (!customDragId) return;
+  const wasDragging = Boolean(customDragGhost);
+  const actionToBind = customDragId;
+
+  if (customDragGhost) {
+    customDragGhost.remove();
+    customDragGhost = null;
+  }
+  document.querySelectorAll(".drag-over").forEach(el => el.classList.remove("drag-over"));
+
+  if (wasDragging) {
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const target = under ? under.closest("#keyboardContainer .key, #mouseContainer .m-btn") : null;
+    if (target) {
+      let inp = null;
+      if (target.classList.contains("key")) {
+        const keyLabel = target.querySelector(".key-top span")?.childNodes[0]?.textContent?.trim();
+        const code = Object.keys(KEY_NAMES).find(k => KEY_NAMES[k] === keyLabel);
+        if (code) inp = { type: "k", code: Number(code) };
+      } else if (target.classList.contains("m-btn")) {
+        const mLabel = target.querySelector(".key-top span")?.textContent?.trim();
+        const code = Object.keys(MOUSE_NAMES).find(k => MOUSE_NAMES[k] === mLabel);
+        if (code !== undefined) inp = { type: "m", code: Number(code) };
+      }
+      if (inp) {
+        if (!userBinds[actionToBind]) userBinds[actionToBind] = [];
+        const newStr = formatCombo([inp]);
+        if (!userBinds[actionToBind].some(c => formatCombo(c) === newStr)) {
+          userBinds[actionToBind].push([{ ...inp }]);
+        }
+        selectedActionId = actionToBind;
+        selectedInputs = [{ ...inp }];
+        renderAll();
+        if (typeof saveToStorage === "function") saveToStorage();
+      }
+    }
+  }
+  lastHoverTarget = null;
+  customDragId = null;
+  dragStartPos = null;
+}, true);
+const origClickForLock = handleInputClick;
+handleInputClick = function(inp) {
+  const alreadySelected = !document.getElementById("comboModeToggle").checked &&
+    selectedInputs.length === 1 && sameInput(selectedInputs[0], inp);
+  if (alreadySelected) {
+    selectedInputs = [];
+    hoveredInput = inp;
+    renderAll();
+    return;
+  }
+  hoveredInput = null;
+  origClickForLock(inp);
+};
+
+const origHoverForLock = handleInputHover;
+handleInputHover = function(inp) {
+  if (typeof customDragGhost !== "undefined" && customDragGhost) return;
+  if (selectedInputs.length > 0) return;
+  origHoverForLock(inp);
+};
+handleInputClick = function(inp) {
+  hoveredInput = null;
+  const isComboMode = document.getElementById("comboModeToggle").checked;
+  if (!isComboMode) {
+    if (selectedInputs.length === 1 && sameInput(selectedInputs[0], inp)) {
+      selectedInputs = [];
+    } else {
+      selectedInputs = [inp];
+    }
+  } else {
+    const idx = selectedInputs.findIndex(s => sameInput(s, inp));
+    if (idx >= 0) {
+      selectedInputs.splice(idx, 1);
+    } else if (selectedInputs.length < 2) {
+      selectedInputs.push(inp);
+    } else {
+      selectedInputs = [inp];
+    }
+  }
+  renderAll();
+};
+
+handleInputHover = function(inp) {
+  if (typeof customDragGhost !== "undefined" && customDragGhost) return;
+  if (selectedInputs.length > 0) return;
+  hoveredInput = inp;
+  renderDetails();
+};
+let highlightCatActive = false;
+
+function toggleCatHighlight() {
+  highlightCatActive = !highlightCatActive;
+  const btn = document.getElementById("highlightCatBtn");
+  if (btn) {
+    btn.textContent = `Подсветка: ${highlightCatActive ? "ВКЛ" : "ВЫКЛ"}`;
+    btn.style.borderColor = highlightCatActive ? "var(--accent)" : "";
+    btn.style.color = highlightCatActive ? "var(--accent)" : "";
+  }
+  renderKeyboard();
+  renderMouse();
+}
+
+renderSidebar = function() {
+  const slotsEl = document.getElementById("comboSlots");
+  slotsEl.innerHTML = selectedInputs.length === 0
+    ? '<span style="font-size:12px; color:var(--muted);">Кликайте по клавишам на схеме</span>'
+    : selectedInputs.map(inp => `<span class="slot-chip">${formatInput(inp)}</span>`).join(" + ");
+
+  const query = normStr(document.getElementById("searchInput").value.trim());
+  const catFilter = document.getElementById("catFilter").value;
+  const listEl = document.getElementById("actionsList");
+
+  const dictIds = Object.keys(RU_DICT).filter(k => k.startsWith("ID_") && !k.startsWith("ID_HUMAN_") && !k.startsWith("ID_REPLAY_") && !k.startsWith("ID_EXPO_"));
+  const allIds = Array.from(new Set([
+    ...dictIds,
+    ...Object.keys(DEFAULT_HOTKEYS),
+    ...Object.keys(userBinds),
+    ...(typeof AIR_WHITELIST !== "undefined" ? AIR_WHITELIST : []),
+    ...(typeof COMMON_WHITELIST !== "undefined" ? COMMON_WHITELIST : [])
+  ]));
+
+  const filtered = allIds.filter(id => {
+    if (isAxisId(id)) return false;
+    const modes = getActionModes(id);
+    if (modes.includes("ignored")) return false;
+    if (currentMode !== "all" && !modes.includes(currentMode) && !(includeCommon && modes.includes("common"))) return false;
+    if (catFilter !== "all" && detectCategory(id) !== catFilter) return false;
+    const combos = userBinds[id] || [];
+    if (hideAssigned && combos.length > 0) return false;
+    const label = normStr(getActionLabel(id));
+    if (query && !label.includes(query) && !normStr(id).includes(query)) return false;
+    return true;
+  }).sort((a, b) => getActionLabel(a).localeCompare(getActionLabel(b), "ru"));
+
+  listEl.innerHTML = filtered.map(id => {
+    const combos = userBinds[id] || [];
+    const keysStr = combos.map(formatCombo).join(", ");
+    const isSel = selectedActionId === id;
+    return `<div class="action-item ${isSel ? "selected" : ""}" onclick="selectAction('${id}')">
+              <span style="border-left:3px solid ${getCatColor(detectCategory(id))}; padding-left:6px;">${getActionLabel(id)}</span>
+              <span class="action-keys">${keysStr}</span>
+            </div>`;
+  }).join("");
+};
+
+const origKbHighlight = renderKeyboard;
+renderKeyboard = function() {
+  origKbHighlight();
+  const catFilter = document.getElementById("catFilter").value;
+  document.querySelectorAll("#keyboardContainer .key").forEach(el => {
+    el.classList.remove("dimmed", "cat-match");
+    el.style.borderColor = "";
+    if (!highlightCatActive) return;
+
+    const keyLabel = el.querySelector(".key-top span")?.childNodes[0]?.textContent?.trim();
+    const code = Object.keys(KEY_NAMES).find(k => KEY_NAMES[k] === keyLabel);
+    if (!code) return;
+
+    const binds = getBindsForInput({ type: "k", code: Number(code) });
+    const matched = catFilter === "all" ? binds[0] : binds.find(b => b.cat === catFilter);
+    if (matched) {
+      el.classList.add("cat-match");
+      el.style.borderColor = getCatColor(matched.cat);
+    } else {
+      el.classList.add("dimmed");
+    }
+  });
+};
+
+const origMouseHighlight = renderMouse;
+renderMouse = function() {
+  origMouseHighlight();
+  const catFilter = document.getElementById("catFilter").value;
+  document.querySelectorAll("#mouseContainer .m-btn").forEach(el => {
+    el.classList.remove("dimmed", "cat-match");
+    el.style.borderColor = "";
+    if (!highlightCatActive) return;
+
+    const mLabel = el.querySelector(".key-top span")?.textContent?.trim();
+    const code = Object.keys(MOUSE_NAMES).find(k => MOUSE_NAMES[k] === mLabel);
+    if (code === undefined) return;
+
+    const binds = getBindsForInput({ type: "m", code: Number(code) });
+    const matched = catFilter === "all" ? binds[0] : binds.find(b => b.cat === catFilter);
+    if (matched) {
+      el.classList.add("cat-match");
+      el.style.borderColor = getCatColor(matched.cat);
+    } else {
+      el.classList.add("dimmed");
+    }
+  });
+};
+const origSidebarForDup = renderSidebar;
+renderSidebar = function() {
+  origSidebarForDup();
+  document.querySelectorAll("#actionsList .action-item").forEach(item => {
+    const onclickAttr = item.getAttribute("onclick") || "";
+    const m = onclickAttr.match(/selectAction\('([^']+)'\)/);
+    if (!m) return;
+    const combos = userBinds[m[1]] || [];
+    if (combos.length > 1) {
+      item.classList.add("has-dup");
+      const keysSpan = item.querySelector(".action-keys");
+      if (keysSpan) {
+        keysSpan.innerHTML = `<span class="dup-badge" title="Назначено на несколько кнопок">×${combos.length}</span> ${keysSpan.textContent}`;
+      }
+    }
+  });
+};
+
+const origDetailsForDup = renderDetails;
+renderDetails = function() {
+  origDetailsForDup();
+  document.querySelectorAll("#selectedKeyBinds .bind-row").forEach(row => {
+    const delBtn = row.querySelector("button[onclick^='removeBind']");
+    if (!delBtn) return;
+    const m = delBtn.getAttribute("onclick").match(/removeBind\('([^']+)',\s*(\d+)\)/);
+    if (!m) return;
+    const id = m[1];
+    const idx = Number(m[2]);
+    const combos = userBinds[id] || [];
+    if (combos.length > 1) {
+      const others = combos.filter((_, i) => i !== idx).map(formatCombo).join(", ");
+      const infoDiv = row.querySelector("div");
+      if (infoDiv && others) {
+        const badge = document.createElement("span");
+        badge.className = "dup-badge";
+        badge.textContent = `Дубль: ещё на ${others}`;
+        infoDiv.appendChild(badge);
+      }
+    }
+  });
+};
+function getTwinInputs() {
+  const activeInp = hoveredInput || (selectedInputs.length === 1 ? selectedInputs[0] : null);
+  const twins = [];
+  if (!activeInp) return twins;
+  const binds = getBindsForInput(activeInp);
+  binds.forEach(b => {
+    if (b.locked) return;
+    const combos = userBinds[b.id] || [];
+    if (combos.length > 1) {
+      combos.forEach(combo => {
+        combo.forEach(c => {
+          if (!sameInput(c, activeInp)) twins.push(c);
+        });
+      });
+    }
+  });
+  return twins;
+}
+
+const origKbDupRender = renderKeyboard;
+renderKeyboard = function() {
+  origKbDupRender();
+  const twins = getTwinInputs();
+  document.querySelectorAll("#keyboardContainer .key").forEach(el => {
+    const topSpan = el.querySelector(".key-top span");
+    if (!topSpan) return;
+    const keyLabel = topSpan.childNodes[0]?.textContent?.trim();
+    const code = Object.keys(KEY_NAMES).find(k => KEY_NAMES[k] === keyLabel);
+    if (!code) return;
+    const inp = { type: "k", code: Number(code) };
+    const binds = getBindsForInput(inp);
+    const hasDup = binds.some(b => !b.locked && (userBinds[b.id] || []).length > 1);
+    if (hasDup && !topSpan.querySelector(".key-dup-tag")) {
+      const tag = document.createElement("span");
+      tag.className = "key-dup-tag";
+      tag.textContent = "×2";
+      tag.title = "На клавише есть дублирующийся бинд";
+      topSpan.appendChild(tag);
+    }
+    if (twins.some(t => sameInput(t, inp))) {
+      el.classList.add("dup-twin");
+    }
+  });
+};
+
+const origMouseDupRender = renderMouse;
+renderMouse = function() {
+  origMouseDupRender();
+  const twins = getTwinInputs();
+  document.querySelectorAll("#mouseContainer .m-btn").forEach(el => {
+    const topSpan = el.querySelector(".key-top span");
+    if (!topSpan) return;
+    const mLabel = topSpan.textContent?.trim();
+    const code = Object.keys(MOUSE_NAMES).find(k => MOUSE_NAMES[k] === mLabel);
+    if (code === undefined) return;
+    const inp = { type: "m", code: Number(code) };
+    const binds = getBindsForInput(inp);
+    const hasDup = binds.some(b => !b.locked && (userBinds[b.id] || []).length > 1);
+    if (hasDup && !topSpan.querySelector(".key-dup-tag")) {
+      const tag = document.createElement("span");
+      tag.className = "key-dup-tag";
+      tag.textContent = "×2";
+      topSpan.appendChild(tag);
+    }
+    if (twins.some(t => sameInput(t, inp))) {
+      el.classList.add("dup-twin");
+    }
+  });
+};
+
+const origHoverForDup = handleInputHover;
+handleInputHover = function(inp) {
+  origHoverForDup(inp);
+  if (selectedInputs.length === 0 && (!customDragGhost)) {
+    renderKeyboard();
+    renderMouse();
+  }
+};
+if (!loadFromStorage()) { loadDefaultPreset(); }
+const TOUR_SEEN_KEY = "wt_controls_tour_seen_v1";
+let currentTourStep = 0;
+
+const TOUR_STEPS = [
+  {
+    selector: ".header-actions",
+    title: "1. Загрузка вашего конфига (.blk)",
+    desc: "Нажмите <strong>«Импорт .blk»</strong>, чтобы открыть свой файл управления из игры (в War Thunder: <em>Управление → Экспорт в файл</em>). Также здесь можно выбрать размер клавиатуры (75%, 80%, 100%) или вернуться к заводскому пресету."
+  },
+  {
+    selector: "#modeTabs",
+    title: "2. Вкладки техники и общие кнопки",
+    desc: "Переключайте род войск (<strong>Самолёты, Вертолёты, Наземка, Флот</strong>). Галочка <strong>«+ Общие»</strong> показывает пересечения с базовыми кнопками камеры и интерфейса, чтобы вы случайно не назначили две функции на одну клавишу."
+  },
+  {
+    selector: ".devices-wrapper",
+    title: "3. Интерактивная схема и индикаторы",
+    desc: "Наводите курсор для быстрого просмотра или кликайте для фиксации кнопки.<div class='tour-badges-demo'><span class='axis-tag' style='font-size:11px;padding:2px 6px;'>ОСЬ</span> <span style='font-size:12px;'>— ось игры (заблокирована)</span></div><div class='tour-badges-demo'><span class='key-dup-tag' style='font-size:11px;padding:2px 6px;'>×2</span> <span style='font-size:12px;'>— дубль действия на 2+ кнопках</span></div><div class='tour-badges-demo'><span style='border:1.5px solid var(--conflict);padding:1px 5px;border-radius:3px;font-size:11px;color:var(--conflict);'>Рамка</span> <span style='font-size:12px;'>— конфликт с «Общим»</span></div>"
+  },
+  {
+    selector: ".details-card",
+    title: "4. Детали выбранной клавиши",
+    desc: "Здесь отображаются все команды и оси, привязанные к выбранной кнопке, а также подсказки о дублях и конфликтах. Любой бинд (кроме игровых осей) можно удалить кнопкой справа."
+  },
+  {
+    selector: "#actionsList",
+    title: "5. Назначение перетаскиванием (Drag & Drop)",
+    desc: "Самый быстрый способ: зажмите левой кнопкой мыши любое действие в этом списке и <strong>перетащите его прямо на нужную клавишу</strong> или кнопку мыши на схеме."
+  },
+  {
+    selector: ".combo-builder",
+    title: "6. Создание связок (кнопка + кнопка)",
+    desc: "Чтобы назначить комбинацию (например, <strong>LAlt + X</strong>), включите галочку <strong>«Связка (2 кнопки)»</strong>, по очереди кликните по двум клавишам, выберите действие в списке ниже и нажмите <strong>«+ Назначить»</strong>."
+  },
+  {
+    selector: ".search-wrap",
+    title: "7. Поиск, фильтры и сохранение в игру",
+    desc: "Используйте поиск по названию и фильтр разделов с кнопкой <strong>«Подсветка»</strong>. Все правки <strong>автоматически сохраняются в браузере</strong> — когда закончите, нажмите <strong>«Экспорт .blk»</strong> в шапке и загрузите файл обратно в War Thunder."
+  }
+];
+
+function renderTourStep() {
+  const step = TOUR_STEPS[currentTourStep];
+  const target = document.querySelector(step.selector);
+  const overlay = document.getElementById("tourOverlay");
+  const spotlight = document.getElementById("tourSpotlight");
+  const card = document.getElementById("tourCard");
+
+  overlay.classList.add("active");
+  card.classList.add("active");
+
+  document.getElementById("tourStepBadge").textContent = `Шаг ${currentTourStep + 1} из ${TOUR_STEPS.length}`;
+  document.getElementById("tourTitle").textContent = step.title;
+  document.getElementById("tourDesc").innerHTML = step.desc;
+  document.getElementById("tourPrevBtn").style.visibility = currentTourStep === 0 ? "hidden" : "visible";
+  document.getElementById("tourNextBtn").textContent = currentTourStep === TOUR_STEPS.length - 1 ? "Готово ✓" : "Далее →";
+
+  if (target) {
+    target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const rect = target.getBoundingClientRect();
+    const pad = 6;
+    spotlight.classList.add("active");
+    spotlight.style.left = Math.max(4, rect.left - pad) + "px";
+    spotlight.style.top = Math.max(4, rect.top - pad) + "px";
+    spotlight.style.width = (rect.width + pad * 2) + "px";
+    spotlight.style.height = (rect.height + pad * 2) + "px";
+
+    const cardW = Math.min(350, window.innerWidth - 24);
+    const cardH = card.offsetHeight || 210;
+    let left = rect.left;
+    let top = rect.bottom + 14;
+
+    if (left + cardW > window.innerWidth - 12) left = window.innerWidth - cardW - 12;
+    if (left < 12) left = 12;
+    if (top + cardH > window.innerHeight - 12) {
+      top = rect.top - cardH - 14;
+      if (top < 12) {
+        top = Math.max(12, (window.innerHeight - cardH) / 2);
+        left = rect.left > cardW + 24 ? rect.left - cardW - 14 : 12;
+      }
+    }
+    card.style.left = left + "px";
+    card.style.top = top + "px";
+  } else {
+    spotlight.classList.remove("active");
+    card.style.left = "50%";
+    card.style.top = "50%";
+    card.style.transform = "translate(-50%, -50%)";
+  }
+}
+
+function startTour() {
+  currentTourStep = 0;
+  const card = document.getElementById("tourCard");
+  if (card) card.style.transform = "";
+  renderTourStep();
+}
+
+function stepTour(delta) {
+  currentTourStep += delta;
+  if (currentTourStep < 0) currentTourStep = 0;
+  if (currentTourStep >= TOUR_STEPS.length) {
+    endTour();
+    return;
+  }
+  renderTourStep();
+}
+
+function endTour() {
+  document.getElementById("tourOverlay")?.classList.remove("active");
+  document.getElementById("tourSpotlight")?.classList.remove("active");
+  document.getElementById("tourCard")?.classList.remove("active");
+  try { localStorage.setItem(TOUR_SEEN_KEY, "1"); } catch (e) {}
+}
+
+toggleHelpModal = function(show) {
+  if (show) startTour();
+  else endTour();
+};
+
+window.addEventListener("resize", () => {
+  if (document.getElementById("tourOverlay")?.classList.contains("active")) renderTourStep();
+});
+
+if (!localStorage.getItem(TOUR_SEEN_KEY)) {
+  setTimeout(startTour, 250);
+}
+const HELP_SEEN_KEY = "wt_controls_help_seen_v1";
+const origToggleHelp = toggleHelpModal;
+toggleHelpModal = function(show) {
+  origToggleHelp(show);
+  if (!show) {
+    try { localStorage.setItem(HELP_SEEN_KEY, "1"); } catch (e) {}
+  }
+};
+if (false && !localStorage.getItem(HELP_SEEN_KEY)) {
+  toggleHelpModal(true);
+}
+</script>
+<div class="modal-backdrop" id="helpModal" onclick="if(event.target===this)toggleHelpModal(false)"><div class="modal-box"><h2><span>Инструкция по работе с редактором</span><button onclick="toggleHelpModal(false)">✕</button></h2><h4>1. Где взять файл (.blk)</h4><p>В игре откройте <strong>Управление → Экспорт в файл</strong> (иконка дискеты внизу слева). Обычно файлы лежат в <code>Документы\My Games\WarThunder\Saves\...\production\global.blk</code>.</p><h4>2. Назначение клавиш и связок</h4><ul><li><strong>Одиночная кнопка:</strong> кликните по клавише на схеме (или нажмите на клавиатуре), выберите действие справа и нажмите <strong>«+ Назначить комбинацию»</strong>.</li><li><strong>Связка (кнопка + кнопка):</strong> включите галочку <strong>«Режим связки»</strong>, выберите две кнопки по очереди и назначьте действие.</li><li><strong>Оси (значок ОСЬ):</strong> тангаж, крен, рыскание и газ заблокированы — их настройка остаётся в игре.</li></ul><h4>3. Автосохранение и возврат в игру</h4><p>Все правки автоматически сохраняются в память браузера (localStorage). Нажмите <strong>«Экспорт .blk»</strong> и загрузите файл в War Thunder через <strong>«Импорт из файла»</strong>.</p></div></div>
+<div class="tour-overlay" id="tourOverlay" onclick="endTour()"></div>
+<div class="tour-spotlight" id="tourSpotlight"></div>
+<div class="tour-card" id="tourCard">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <span class="tour-step-badge" id="tourStepBadge">Шаг 1 из 7</span>
+    <button onclick="endTour()" style="padding:1px 7px; font-size:11px;" title="Закрыть обучение">✕</button>
+  </div>
+  <div class="tour-title" id="tourTitle"></div>
+  <div class="tour-desc" id="tourDesc"></div>
+  <div class="tour-footer">
+    <button onclick="endTour()" style="font-size:12px; color:var(--muted);">Пропустить</button>
+    <div style="display:flex; gap:6px;">
+      <button id="tourPrevBtn" onclick="stepTour(-1)" style="font-size:12px;">← Назад</button>
+      <button id="tourNextBtn" class="primary" onclick="stepTour(1)" style="font-size:12px;">Далее →</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

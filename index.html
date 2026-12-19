@@ -962,7 +962,7 @@ renderSidebar = function() {
   const filtered = allIds.filter(id => {
     if (isAxisId(id)) return false;
     const modes = getActionModes(id);
-    if (modes.includes("ignored") && !query) return false;
+    if (modes.includes("ignored")) return false;
     if (!query && currentMode !== "all" && !modes.includes(currentMode) && !(includeCommon && modes.includes("common"))) return false;
     if (catFilter !== "all" && detectCategory(id) !== catFilter) return false;
     const combos = userBinds[id] || [];
@@ -1445,6 +1445,182 @@ handleInputHover = function(inp) {
     renderMouse();
   }
 };
+const origGetModes = getActionModes;
+getActionModes = function(id) {
+  if (id.includes("BUILD") || id.includes("HUMAN") || id.includes("UAV") || id.includes("DRONE") ||
+      id.includes("REPLAY") || id.includes("SUBMARINE") || id.includes("EXPO") || id.includes("CREW_SWITCH")) {
+    return ["ignored"];
+  }
+  if (isAxisId(id)) {
+    const base = id.replace(/_range(Min|Max|Set)$/, "");
+    if (base === "zoom" || base === "camx" || base === "camy" || base.startsWith("head_pos")) return ["common"];
+    if (typeof AIR_AXES_WHITELIST !== "undefined" && AIR_AXES_WHITELIST.has(base)) return ["air"];
+    if (base.startsWith("gm_")) return ["tank"];
+    if (base.startsWith("helicopter_")) return ["heli"];
+    if (base.startsWith("ship_")) return ["ship"];
+    return ["ignored"];
+  }
+  if ((typeof COMMON_WHITELIST !== "undefined" && COMMON_WHITELIST.has(id)) || id.startsWith("ID_VOICE_MESSAGE_")) return ["common"];
+  if (typeof AIR_WHITELIST !== "undefined" && AIR_WHITELIST.has(id)) return ["air"];
+  if (id.endsWith("_HELICOPTER")) return ["heli"];
+  if (id.includes("_GM_") || id.includes("_TANK") || id.startsWith("ID_ACTION_BAR_ITEM_") ||
+      ["ID_RANGEFINDER","ID_SCOUT","ID_SHOOT_ARTILLERY","ID_SMOKE_SCREEN","ID_SMOKE_SCREEN_GENERATOR",
+       "ID_REPAIR_BREACHES","ID_CAMERA_BINOCULARS","ID_DESIGNATE_TARGET","ID_TRANS_GEAR_UP",
+       "ID_TRANS_GEAR_DOWN","ID_MINE_DETONATION","ID_TOGGLE_AA_COMPLEX_MENU"].includes(id)) return ["tank"];
+  if (id.includes("_SHIP") || id.includes("_NAVAL")) return ["ship"];
+  return ["ignored"];
+};
+const STRICT_AIR_SET = new Set([
+  "ID_CONTROL_MODE", "ID_MANEUVERABILITY_MODE", "ID_TOGGLE_INSTRUCTOR",
+  "ID_AIR_BRAKE", "ID_AIR_REVERSE", "ID_CHUTE", "ID_FLAPS", "ID_FLAPS_DOWN", "ID_FLAPS_UP",
+  "ID_GEAR", "ID_IGNITE_BOOSTERS", "ID_SWEEP_MODE", "ID_THRUST_VECTORING_MODE",
+  "ID_AAM", "ID_AGM", "ID_AGM_LOCK", "ID_AIM_MEM_POINT_ADD", "ID_AIM_MEM_POINT_DEL",
+  "ID_AIM_MEM_POINT_EDIT_SEL_TOGGLE", "ID_AIM_MEM_POINT_LINK_WEAPON", "ID_AIM_MEM_POINT_SALVO_FIRE",
+  "ID_AIM_MEM_POINT_SEL_NEXT", "ID_AIM_MEM_POINT_SEL_PREV", "ID_AIM_MEM_POINT_UNLINK_WEAPON",
+  "ID_BAY_DOOR", "ID_BOMBS", "ID_BOMBS_SERIES", "ID_COUNTERMEASURES_CHAFF", "ID_COUNTERMEASURES_FLARES",
+  "ID_EXIT_SHOOTING_CYCLE_MODE", "ID_FIRE_ADDITIONAL_GUNS", "ID_FIRE_CANNONS", "ID_FIRE_MGUNS",
+  "ID_FIRE_PRIMARY", "ID_FIRE_SECONDARY", "ID_FLARES", "ID_FUEL_TANKS", "ID_GUIDED_BOMBS",
+  "ID_GUIDED_BOMBS_LOCK", "ID_IRCM_SWITCH_PLANE", "ID_JETTISON_SECONDARY", "ID_LOCK_TARGETING",
+  "ID_LOCK_TARGETING_AT_POINT", "ID_OPEN_VISUAL_WEAPON_SELECTOR", "ID_RELOAD_GUNS",
+  "ID_RESIZE_SECONDARY_WEAPON_SERIES", "ID_ROCKETS", "ID_ROCKETS_SERIES", "ID_SCHRAEGE_MUSIK",
+  "ID_SWITCH_COCKPIT_SIGHT_MODE", "ID_SWITCH_REGISTERED_BOMB_TARGETING_POINT",
+  "ID_SWITCH_SHOOTING_CYCLE_COUNTER_MEASURE", "ID_SWITCH_SHOOTING_CYCLE_PRIMARY",
+  "ID_SWITCH_SHOOTING_CYCLE_SECONDARY", "ID_TOGGLE_AIR_RADAR_GUI_CONTROL_MODE",
+  "ID_TOGGLE_BOMBS_AUTO_RELEASE", "ID_TOGGLE_CANNONS_AND_ROCKETS_BALLISTIC_COMPUTER",
+  "ID_TOGGLE_FUEL_DUMPING", "ID_TOGGLE_LASER_DESIGNATOR", "ID_TOGGLE_LOCK_SHELL_FPV",
+  "ID_TOGGLE_MLWS_FLARES_SLAVING", "ID_TOGGLE_PERIODIC_FLARES", "ID_TOGGLE_ROCKETS_BALLISTIC_COMPUTER",
+  "ID_UNLOCK_TARGETING", "ID_UNLOCK_TARGETING_AT_POINT", "ID_WEAPON_LOCK",
+  "ID_RADAR_NEXT_IFF_FILTER_MODE", "ID_SENSOR_ACM_SWITCH", "ID_SENSOR_DIRECTION_AXES_RESET",
+  "ID_SENSOR_MODE_SWITCH", "ID_SENSOR_MODES_SWITCH", "ID_SENSOR_RANGE_SWITCH",
+  "ID_SENSOR_SCAN_PATTERN_SWITCH", "ID_SENSOR_STABILIZATION_SWITCH", "ID_SENSOR_SWITCH",
+  "ID_SENSOR_TARGET_LOCK", "ID_SENSOR_TARGET_SWITCH", "ID_SENSOR_TYPE_SWITCH",
+  "ID_TOGGLE_AIR_RADAR_NCTR_APPLY", "ID_TOGGLE_AIR_RADAR_NCTR_NAVIGATION",
+  "ID_TOGGLE_GUNNERS", "ID_AEROBATICS_SMOKE", "ID_DEC_HMD_BRIGHTNESS", "ID_DEC_MFD_BRIGHTNESS",
+  "ID_INC_HMD_BRIGHTNESS", "ID_INC_MFD_BRIGHTNESS", "ID_MFD_1_PAGE_PLANE", "ID_MFD_2_PAGE_PLANE",
+  "ID_MFD_3_PAGE_PLANE", "ID_MFD_ZOOM_PLANE", "ID_PLANE_NIGHT_VISION", "ID_PLANE_SMOKE_SCREEN_GENERATOR",
+  "ID_TOGGLE_COCKPIT_DOOR", "ID_TOGGLE_COCKPIT_LIGHTS", "ID_TOGGLE_HMD", "ID_TOGGLE_MFD_WINDOW",
+  "ID_TOGGLE_ENGINE", "ID_TOGGLE_EXTINGUISHER", "ID_TOGGLE_PROP_FEATHERING"
+]);
+
+const STRICT_AIR_AXES = new Set([
+  "ailerons", "buoyancy", "climb", "elevator", "rudder", "throttle", "vtol", "sweep",
+  "fire", "weapon_aim_heading", "weapon_aim_pitch",
+  "sensor_cue_x", "sensor_cue_y", "sensor_cue_z", "mouse_aim_x", "mouse_aim_y"
+]);
+
+const STRICT_COMMON_SET = new Set([
+  "ID_CAMERA_BOMBVIEW", "ID_CAMERA_DEFAULT", "ID_CAMERA_NEUTRAL", "ID_CAMERA_FOLLOW_OBJECT", "ID_CAMERA_FPS",
+  "ID_CAMERA_GUNNER", "ID_CAMERA_OPTICS", "ID_CAMERA_SEEKER", "ID_CAMERA_SHELL_FPV",
+  "ID_CAMERA_TPS", "ID_CAMERA_VIEW_BACK", "ID_CAMERA_VIEW_DOWN", "ID_CAMERA_VIRTUAL_FPS",
+  "ID_TARGET_CAMERA", "ID_LOCK_TARGET", "ID_TOGGLE_VIEW", "ID_ZOOM_TOGGLE", "ID_FLIGHTMENU", "ID_CONTINUE",
+  "ID_SCREENSHOT", "ID_SCREENSHOT_WO_HUD", "ID_MPSTATSCREEN", "ID_PTT", "ID_HIDE_HUD",
+  "ID_HELP", "ID_TACTICAL_MAP", "ID_SHOW_MULTIFUNC_WHEEL_MENU", "ID_TOGGLE_CHAT",
+  "ID_TOGGLE_CHAT_MODE", "ID_TOGGLE_CHAT_TEAM", "ID_SHOW_VOICE_MESSAGE_LIST",
+  "ID_SHOW_VOICE_MESSAGE_LIST_SQUAD"
+]);
+
+getActionModes = function(id) {
+  if (id.includes("BUILD") || id.includes("HUMAN") || id.includes("UAV") || id.includes("DRONE") ||
+      id.includes("REPLAY") || id.includes("SUBMARINE") || id.includes("EXPO") || id.includes("CREW_SWITCH")) {
+    return ["ignored"];
+  }
+  if (isAxisId(id)) {
+    const base = id.replace(/_range(Min|Max|Set)$/, "");
+    if (base === "zoom" || base === "camx" || base === "camy" || base.startsWith("head_pos")) return ["common"];
+    if (STRICT_AIR_AXES.has(base)) return ["air"];
+    if (base.startsWith("gm_")) return ["tank"];
+    if (base.startsWith("helicopter_")) return ["heli"];
+    if (base.startsWith("ship_")) return ["ship"];
+    return ["ignored"];
+  }
+  if (STRICT_COMMON_SET.has(id) || id.startsWith("ID_VOICE_MESSAGE_")) return ["common"];
+  if (STRICT_AIR_SET.has(id)) return ["air"];
+  if (id.endsWith("_HELICOPTER")) return ["heli"];
+  if (id.includes("_GM_") || id.includes("_TANK") || id.startsWith("ID_ACTION_BAR_ITEM_") ||
+      ["ID_RANGEFINDER","ID_SCOUT","ID_SHOOT_ARTILLERY","ID_SMOKE_SCREEN","ID_SMOKE_SCREEN_GENERATOR",
+       "ID_REPAIR_BREACHES","ID_CAMERA_BINOCULARS","ID_DESIGNATE_TARGET","ID_TRANS_GEAR_UP",
+       "ID_TRANS_GEAR_DOWN","ID_MINE_DETONATION","ID_TOGGLE_AA_COMPLEX_MENU"].includes(id)) return ["tank"];
+  if (id.includes("_SHIP") || id.includes("_NAVAL")) return ["ship"];
+  return ["ignored"];
+};
+const origGetActionLabel = getActionLabel;
+getActionLabel = function(id) {
+  if (/^ID_VOICE_MESSAGE_(\d+)$/.test(id) && (!RU_DICT[id] || RU_DICT[id] === id)) {
+    const num = id.match(/^ID_VOICE_MESSAGE_(\d+)$/)[1];
+    return `Радиосообщение ${num}`;
+  }
+  return origGetActionLabel(id);
+};
+const origLabelBeforeNeutral = getActionLabel;
+getActionLabel = function(id) {
+  if (id === "ID_CAMERA_NEUTRAL" && (!RU_DICT[id] || RU_DICT[id] === id)) {
+    return "Активация обзора мышью";
+  }
+  return origLabelBeforeNeutral(id);
+};
+const CAT_FLIGHT_SET = new Set([
+  "ID_CONTROL_MODE", "ID_MANEUVERABILITY_MODE", "ID_TOGGLE_INSTRUCTOR",
+  "ID_AIR_BRAKE", "ID_AIR_REVERSE", "ID_CHUTE", "ID_FLAPS", "ID_FLAPS_DOWN", "ID_FLAPS_UP",
+  "ID_GEAR", "ID_IGNITE_BOOSTERS", "ID_SWEEP_MODE", "ID_THRUST_VECTORING_MODE",
+  "ID_TOGGLE_ENGINE", "ID_TOGGLE_EXTINGUISHER", "ID_TOGGLE_PROP_FEATHERING"
+]);
+
+const CAT_RADAR_SET = new Set([
+  "ID_RADAR_NEXT_IFF_FILTER_MODE", "ID_SENSOR_ACM_SWITCH", "ID_SENSOR_DIRECTION_AXES_RESET",
+  "ID_SENSOR_MODE_SWITCH", "ID_SENSOR_MODES_SWITCH", "ID_SENSOR_RANGE_SWITCH",
+  "ID_SENSOR_SCAN_PATTERN_SWITCH", "ID_SENSOR_STABILIZATION_SWITCH", "ID_SENSOR_SWITCH",
+  "ID_SENSOR_TARGET_LOCK", "ID_SENSOR_TARGET_SWITCH", "ID_SENSOR_TYPE_SWITCH",
+  "ID_TOGGLE_AIR_RADAR_NCTR_APPLY", "ID_TOGGLE_AIR_RADAR_NCTR_NAVIGATION"
+]);
+
+const CAT_UI_SET = new Set([
+  "ID_AEROBATICS_SMOKE", "ID_DEC_HMD_BRIGHTNESS", "ID_DEC_MFD_BRIGHTNESS",
+  "ID_INC_HMD_BRIGHTNESS", "ID_INC_MFD_BRIGHTNESS", "ID_MFD_1_PAGE_PLANE", "ID_MFD_2_PAGE_PLANE",
+  "ID_MFD_3_PAGE_PLANE", "ID_MFD_ZOOM_PLANE", "ID_PLANE_NIGHT_VISION", "ID_PLANE_SMOKE_SCREEN_GENERATOR",
+  "ID_TOGGLE_COCKPIT_DOOR", "ID_TOGGLE_COCKPIT_LIGHTS", "ID_TOGGLE_HMD", "ID_TOGGLE_MFD_WINDOW",
+  "ID_CAMERA_NEUTRAL"
+]);
+
+detectCategory = function(id) {
+  if (CAT_FLIGHT_SET.has(id)) return "flight";
+  if (CAT_RADAR_SET.has(id) || id.startsWith("sensor_cue")) return "radar";
+  if (CAT_UI_SET.has(id) || STRICT_COMMON_SET.has(id) || id.startsWith("ID_VOICE_MESSAGE_") ||
+      id.startsWith("ID_CAMERA_") || id.startsWith("cam") || id.startsWith("head_pos") || id === "zoom") return "ui";
+  if (isAxisId(id)) {
+    const base = id.replace(/_range(Min|Max|Set)$/, "");
+    if (base.startsWith("weapon_aim") || base === "fire") return "weapon";
+    return "flight";
+  }
+  if (STRICT_AIR_SET.has(id) || id === "ID_TOGGLE_GUNNERS") return "weapon";
+  return "ui";
+};
+isNonConflictMenu = function(id) {
+  return id.startsWith("ID_VOICE_MESSAGE_");
+};
+isNonConflictMenu = function(id) {
+  return id.startsWith("ID_VOICE_MESSAGE_");
+};
+
+checkHasOverlap = function(binds) {
+  if (!includeCommon || currentMode === "common" || currentMode === "all") return false;
+  const realCommonCombos = new Set(
+    binds.filter(b => b.modes.includes("common") && !isNonConflictMenu(b.id) && !b.locked)
+         .map(b => formatCombo(b.combo))
+  );
+  if (realCommonCombos.size === 0) return false;
+  return binds.some(b => b.modes.includes(currentMode) && !b.modes.includes("common") && !b.locked && realCommonCombos.has(formatCombo(b.combo)));
+};
+isNonConflictMenu = function(id) {
+  return id.startsWith("ID_VOICE_MESSAGE_") || id === "ID_CONTINUE" || id === "ID_TOGGLE_CHAT_MODE";
+};
+STRICT_COMMON_SET.add("ID_LOCK_TARGET");
+const origLabelBeforeLockTarget = getActionLabel;
+getActionLabel = function(id) {
+  if (id === "ID_LOCK_TARGET" && (!RU_DICT[id] || RU_DICT[id] === id)) {
+    return "Выделение цели";
+  }
+  return origLabelBeforeLockTarget(id);
+};
 if (!loadFromStorage()) { const AIR_WHITELIST = new Set([
   "ID_CONTROL_MODE", "ID_MANEUVERABILITY_MODE", "ID_TOGGLE_INSTRUCTOR",
   "ID_AIR_BRAKE", "ID_AIR_REVERSE", "ID_CHUTE", "ID_FLAPS", "ID_FLAPS_DOWN", "ID_FLAPS_UP",
@@ -1734,6 +1910,15 @@ if (false && !localStorage.getItem(HELP_SEEN_KEY)) {
 </div>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
 
 
 

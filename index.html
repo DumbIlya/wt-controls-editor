@@ -1627,6 +1627,34 @@ getActionLabel = function(id) {
   }
   return origLabelBeforeLockTarget(id);
 };
+document.addEventListener("click", e => {
+  if (typeof customDragGhost !== "undefined" && customDragGhost) return;
+  const keyEl = e.target.closest("#keyboardContainer .key");
+  if (keyEl) {
+    const keyLabel = keyEl.querySelector(".key-top span")?.childNodes[0]?.textContent?.trim();
+    const code = Object.keys(KEY_NAMES).find(k => KEY_NAMES[k] === keyLabel);
+    if (code) {
+      e.stopImmediatePropagation();
+      handleInputClick({ type: "k", code: Number(code) });
+    }
+    return;
+  }
+  const mBtn = e.target.closest("#mouseContainer .m-btn");
+  if (mBtn) {
+    const mLabel = mBtn.querySelector(".key-top span")?.textContent?.trim();
+    const code = Object.keys(MOUSE_NAMES).find(k => MOUSE_NAMES[k] === mLabel);
+    if (code !== undefined) {
+      e.stopImmediatePropagation();
+      handleInputClick({ type: "m", code: Number(code) });
+    }
+  }
+}, true);
+handleInputHover = function(inp) {
+  if (typeof customDragGhost !== "undefined" && customDragGhost) return;
+  if (selectedInputs.length > 0) return;
+  hoveredInput = inp;
+  renderDetails();
+};
 if (!loadFromStorage()) { const AIR_WHITELIST = new Set([
   "ID_CONTROL_MODE", "ID_MANEUVERABILITY_MODE", "ID_TOGGLE_INSTRUCTOR",
   "ID_AIR_BRAKE", "ID_AIR_REVERSE", "ID_CHUTE", "ID_FLAPS", "ID_FLAPS_DOWN", "ID_FLAPS_UP",
@@ -1906,6 +1934,8 @@ if (!localStorage.getItem(TOUR_SEEN_KEY)) {
 </div>
 </body>
 </html>
+
+
 
 
 

@@ -264,8 +264,6 @@
   </div>
   </div>
 
-    </div>
-
   <div class="sidebar">
     <h3>Назначение действия</h3>
     <div class="combo-builder">
@@ -913,7 +911,7 @@ function loadFromStorage() {
     renderAll(); return true;
   } catch (e) { return false; }
 }
-function toggleHelpModal(show) { document.getElementById("helpModal").classList.toggle("open", show); }
+function toggleHelpModal(show) { if (show) startTour(); else endTour(); }
 function clearSearch() { document.getElementById("searchInput").value = ""; renderAll(); }
 const origRenderKeyboard = renderKeyboard;
 renderKeyboard = function() {
@@ -1886,17 +1884,7 @@ window.addEventListener("resize", () => {
 if (!localStorage.getItem(TOUR_SEEN_KEY)) {
   setTimeout(startTour, 250);
 }
-const HELP_SEEN_KEY = "wt_controls_help_seen_v1";
-const origToggleHelp = toggleHelpModal;
-toggleHelpModal = function(show) {
-  origToggleHelp(show);
-  if (!show) {
-    try { localStorage.setItem(HELP_SEEN_KEY, "1"); } catch (e) {}
-  }
-};
-if (false && !localStorage.getItem(HELP_SEEN_KEY)) {
-  toggleHelpModal(true);
-}
+
 </script>
 
 <div class="tour-overlay" id="tourOverlay" onclick="endTour()"></div>
@@ -1918,6 +1906,9 @@ if (false && !localStorage.getItem(HELP_SEEN_KEY)) {
 </div>
 </body>
 </html>
+
+
+
 
 
 

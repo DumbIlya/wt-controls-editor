@@ -209,7 +209,7 @@
 <body>
 <header>
   <div class="title">
-    <span>WAR THUNDER — РЕДАКТОР УПРАВЛЕНИЯ v7</span>
+    <span>WAR THUNDER — РЕДАКТОР УПРАВЛЕНИЯ</span>
     <span class="badge" id="fileStatus">Базовый пресет WT</span>
   </div>
   <div class="header-actions">
@@ -256,11 +256,12 @@
       </div>
     </div>
   <div class="legend-compact">
-    <div class="legend-item"><span class="dot" style="background:var(--cat-flight)"></span>Полёт/Движение</div>
-    <div class="legend-item"><span class="dot" style="background:var(--cat-weapon)"></span>Вооружение</div>
-    <div class="legend-item"><span class="dot" style="background:var(--cat-radar)"></span>РЛС / Оптика</div>
-    <div class="legend-item"><span class="dot" style="background:var(--cat-counter)"></span>ЛТЦ / ДО / Защита</div>
+    <div class="legend-item"><span class="dot" style="background:var(--cat-flight)"></span>Управление / Механизация / Двигатель</div>
+    <div class="legend-item"><span class="dot" style="background:var(--cat-radar)"></span>РЛС / ОЛС</div>
+    <div class="legend-item"><span class="dot" style="background:var(--cat-weapon)"></span>Вооружение / ЛТЦ / Стрелки</div>
+    <div class="legend-item"><span class="dot" style="background:var(--cat-ui)"></span>Камера / Прицеливание / Разное</div>
     <div class="legend-item"><span class="dot" style="background:var(--conflict)"></span>Пересечение с Общим</div>
+  </div>
   </div>
 
     </div>
@@ -1897,7 +1898,7 @@ if (false && !localStorage.getItem(HELP_SEEN_KEY)) {
   toggleHelpModal(true);
 }
 </script>
-<div class="modal-backdrop" id="helpModal" onclick="if(event.target===this)toggleHelpModal(false)"><div class="modal-box"><h2><span>Инструкция по работе с редактором</span><button onclick="toggleHelpModal(false)">✕</button></h2><h4>1. Где взять файл (.blk)</h4><p>В игре откройте <strong>Управление → Экспорт в файл</strong> (иконка дискеты внизу слева). Обычно файлы лежат в <code>Документы\My Games\WarThunder\Saves\...\production\global.blk</code>.</p><h4>2. Назначение клавиш и связок</h4><ul><li><strong>Одиночная кнопка:</strong> кликните по клавише на схеме (или нажмите на клавиатуре), выберите действие справа и нажмите <strong>«+ Назначить комбинацию»</strong>.</li><li><strong>Связка (кнопка + кнопка):</strong> включите галочку <strong>«Режим связки»</strong>, выберите две кнопки по очереди и назначьте действие.</li><li><strong>Оси (значок ОСЬ):</strong> тангаж, крен, рыскание и газ заблокированы — их настройка остаётся в игре.</li></ul><h4>3. Автосохранение и возврат в игру</h4><p>Все правки автоматически сохраняются в память браузера (localStorage). Нажмите <strong>«Экспорт .blk»</strong> и загрузите файл в War Thunder через <strong>«Импорт из файла»</strong>.</p></div></div>
+
 <div class="tour-overlay" id="tourOverlay" onclick="endTour()"></div>
 <div class="tour-spotlight" id="tourSpotlight"></div>
 <div class="tour-card" id="tourCard">
@@ -1917,6 +1918,7 @@ if (false && !localStorage.getItem(HELP_SEEN_KEY)) {
 </div>
 </body>
 </html>
+
 
 
 
